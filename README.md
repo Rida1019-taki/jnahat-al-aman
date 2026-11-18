@@ -1,0 +1,117 @@
+# Jnahat l-Aman — أجنحة الأمان
+
+Information, rights and referral for women and girls facing violence in Morocco. Available in French, Arabic/Darija (RTL) and English. No account, no user database, no tracking by default (impact counters are opt-in and anonymous, see below).
+
+The home page is organised in four steps, each directly reachable without answering anything first: **Understand** (Comprendre) → **Assess** (Évaluer) → **Protect** (Se protéger) → **Connect** (Trouver de l’aide).
+
+## Features
+
+### Finding the way
+- **Par où commencer** (`#/commencer`): a four-entry guided journey (danger / understand / rights / help) with sub-questions, a Back button and a "start again" button. It leads to a path of existing pages. Choosing "danger" shows the emergency numbers immediately. Choices stay in memory only (`src/data/journey.js`).
+- **Numéros d’urgence** (`#/urgences`): 19, 177, 112, 15, 141, 8350 and 2511. Each one shows what it is for, where it works, its hours (only when a source states them, with the source quality) and a link to its source. All numbers are click-to-call. The app never contacts emergency services itself.
+- **Parler à l’assistante** (`#/parler`): a chatbot that understands Darija (Arabic script *and* Latin letters such as "3", "7", "9"), French and English, and answers in the language of each message.
+  - **Private mode (default)** runs entirely in the browser (`src/lib/chat/`), offline too. It uses a curated knowledge base of 30+ topics. Danger and suicide signals always come first, with call buttons. It says it is a program, not a psychologist, lawyer or emergency service.
+  - **AI mode (optional)** is shown only when `AI_API_KEY` is set on the server, and needs explicit consent after a privacy warning. Phone numbers, e-mails, links, coordinates and ID numbers are masked in the browser *and* on the server (`src/lib/redact.js`) before relaying to an OpenAI-compatible provider. Messages are never stored or logged. Answers are labelled as not verified, and a "Back to private mode" button is always visible. The API key stays on the server.
+  - **Retrieval (RAG)** (`src/lib/chat/retrieve.js`): for each question the server picks the matching verified passages, their sources, the organisations of the city she mentions and the verified, active experts of the right kind (lawyer, psychologist, doctor, cyber, association…). The model only gets this context, and the app shows the same items under the answer as real links, so names, numbers and references never come from the model.
+
+### Understanding and rights
+- **Comprendre**: a private 10-question self-check, the cycle of violence, coercive control and common myths.
+- **Évaluer le danger**: an indicative self-assessment of 13 questions on the risk factors studied by Campbell et al. (2003) and Glass et al. (2008) (`src/lib/risk.js`, tested). An emergency banner appears as soon as a critical warning sign is answered. Help links are always available, whatever the result. A "no" to everything is not presented as "low risk". Answers are never stored.
+- **Mes droits**: law 103-13 in plain language. Law 103-13, articles 447-1 to 447-3 and articles 503-1-1 / 503-1-2 are set out separately, with the penalties, and the page explains that only the Bulletin officiel text is authoritative.
+
+### Protecting oneself
+- **Plan de sécurité** (`#/plan`): a personal plan (trusted people by nickname, code word, safe places, emergency plan, children, notes) plus the checklist and a guide to preparing documents. The personal plan is in memory by default; she can save it on the device, **encrypted** with its own passphrase (same AES-256-GCM / PBKDF2 scheme as the journal, separate store `jl.planvault`, auto-lock after 5 idle minutes). The phone items warn that changing passwords or location sharing can alert the abuser, and the page explains what deleting cannot erase.
+- **Mes démarches** (`#/demarches`, optional tasks, custom tasks, reset) and **Contacts de confiance** (`#/contacts`) stay in memory unless the user turns on "keep on this phone" (`src/lib/useLocalState.js`).
+- **Contacts de confiance**: up to 5 contacts stored by alias, a message (templates or custom) and a code word. It opens SMS or WhatsApp with the message ready. Nothing is ever sent automatically, and the page says that opening an app does not guarantee delivery. Location is added only after an explicit confirmation dialog. The single SOS contact from earlier versions is imported once.
+- **Alerter**: the "Signal for Help" gesture and code-word advice.
+- **Mon journal**: an encrypted incident log. AES-256-GCM via Web Crypto, with the key derived from a passphrase by PBKDF2-SHA-256 (310,000 iterations). The key is non-extractable and never stored, and every save uses a fresh 96-bit nonce. It locks after 5 idle minutes and must be unlocked again with the passphrase. The page explains what encryption cannot protect against (spyware, keyloggers, someone looking at the screen).
+- **Sécurité numérique**: stalkerware signs, phone and account checklists, what to do about sextortion, and E-Blagh. A "my situation" selector (he has my phone, knows my passwords, always knows where I am, threatens photos, fake account, I am leaving) opens the relevant guides first: phone surveillance, location sharing, suspicious apps, passwords, social media, fake accounts and blackmail, intimate photos, protecting accounts. Each guide says when a step can alert the abuser. The app never changes a setting itself.
+- **Effacer les données locales de cette application** (`#/traces`): lists and deletes everything the app stored, including the offline copy. It explains what this cannot delete (browser history, synced accounts, operator or Wi-Fi logs, screenshots, keyboards, spyware), how Quick Exit works, gives per-browser history guides, and has the opt-in offline mode.
+
+### Getting help
+- **Trouver de l’aide**: a directory of listening centres, women’s associations, shelters, psychological and legal help, and the public hospital units, searchable by name, region or city and filterable by type of help, with distance sorting computed on the device. Each entry shows its services, address (only when a source gives it), opening hours (only when read on the organisation’s own page), its source, the month it was checked and a status: *verified* (own site or official source), *directory* (EFI 2025 / NOMORE directories, not confirmed by phone) or *review* (sources disagree: call to confirm). Entries with contradictory or stale data were left out. "Directions" opens the phone’s own maps app (`geo:` link) after a privacy warning. The map (`src/components/HelpMap.jsx`) shows one marker per region, drawn in the app from a Natural Earth outline (public domain, `src/data/morocco-map.js`): no tiles and no external request. Add services in `src/data/resources.js` (the tests check source, status, date, phone format and translations).
+- **Santé** (`#/sante`): when to go to the emergency room, what to do after physical or sexual violence, HIV PEP (72 h) and emergency contraception (up to 120 h) according to WHO, care that is still useful after 72 hours (injuries, STI testing, vaccines, certificate, psychological support), the medical examination and certificate, and the 103 hospital units (Ministry of Health, 2022). No diagnosis, no medicine names, no self-treatment.
+- **Après une agression sexuelle**: timeline (including "even later: it is never too late to see a doctor"), evidence, hospital.
+- **J’ai moins de 18 ans** (`#/mineures`): age-appropriate text, trusted adults, 2511, what to do when the aggressor is in the family, and child-protection services. It has no questionnaire, no free text and no link to testimonies.
+- **Aider une proche**: listening, believing, phrases to use and to avoid (French + Darija in Arabic and Latin script), respecting her decisions, not confronting the aggressor, finding professional help, and the case of minors.
+
+### Care
+- **Respirer**, and **Témoignages**, which is **closed by default** (see below).
+
+### Everywhere
+- **Sortir** floats on every screen. Esc twice works on a keyboard. It opens `/neutre.html`, a local neutral recipe page (no third party). In-app links replace the history entry, so Back does not walk through the pages read. The address still appears in browser history, and the app says so.
+- **Écouter la page** on every page (Web Speech API, device voices, no network).
+- An offline indicator and a safe update prompt (a new version waits until the user accepts it).
+- Night mode, discreet mode, full RTL, reduced-motion support, and text that scales with browser settings.
+
+## Design
+
+- **Palette** (tokens at the top of `src/styles.css`): ivory and beige surfaces, deep teal `#174F50` for actions and focus, soft teal and sage as tints, lavender on teal surfaces, coral only for real alerts. Lighter tints have darker text variants (`--sage-ink`, `--lavender-ink`) so text keeps WCAG contrast. Night mode uses the same teal family.
+- **Logo** (`src/components/Mark.jsx`, `public/favicon.svg`): two wings closing into a shield around a person.
+- **Illustrations** (`src/components/Illustration.jsx`): one hand-drawn line set (tea glasses, arched door, lantern, map, letters, rosette, phone, care, kite, book), drawn in the app and coloured by the theme. Emergency and directory pages have none, so nothing distracts from the actions.
+- **Photos** are self-hosted WebP from Wikimedia Commons, credited on `#/sources`. No people, and nothing showing violence.
+- **Components** share one radius scale, hairline borders and a single soft shadow (the "Component layer" section of `src/styles.css`). Every page passes the axe checks in the e2e tests.
+
+## Sources and verification
+
+`src/data/credits.js` lists every source with its organisation, URL, publication date (when known), language, verification date and status:
+- `verified`: official or primary page opened and checked;
+- `secondary`: press, NGO, law firm or translation;
+- `review`: official page that could not be opened automatically.
+
+Every sensitive statement (`CLAIMS`) points to its sources, and `#/sources` displays them. Never add a source, URL or date without opening it.
+
+Known gaps: hours for 8350 and 2511 and the coverage of 141 come from secondary sources. The French and Arabic texts of the Penal Code articles come from a translation (MRA 2018), because the SGG pages could not be opened. Whether the medico-legal certificate is free could not be confirmed, so the app does not claim it.
+
+## Testimonies
+
+Closed by default: `GET /api/stories` returns nothing, and `POST` returns 503. Set `STORIES_OPEN=1` only when trained moderators are available. When open:
+- explicit consent is required (server-enforced);
+- only the day is stored (no time, IP or metadata);
+- identifiers are masked automatically;
+- moderators can edit the text, and **must tick three checks** (consent, identity removed, metadata removed) before publishing (server-enforced);
+- rejected texts are deleted;
+- there are no comments and no messaging.
+
+## Privacy and security
+
+- No account, no cookies, no tracking by default, no third-party fonts or images, no external requests (checked by the e2e tests).
+- **Impact indicators** (`#/impact`, `server/impact.js`): published answers, verified experts and directory entries by verification status are computed from existing data. Usage counters are **opt-in** (`jl.impact` on the device): when on, the browser sends a single event name (`awareness`, `directory`, `call`, `referral`, or a one-tap feedback) and the server adds 1 to that day’s total. No IP, identifier, cookie, page address, number called or time of day is stored; totals are kept at most 400 days.
+- Production headers: strict CSP (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`…), `Referrer-Policy: no-referrer`, `X-Frame-Options`, `nosniff`, CORP/COOP, and a restrictive `Permissions-Policy`.
+- IP addresses are never written to disk. Rate limiting uses salted hashes kept in memory.
+- Nothing is written to `localStorage` by default (not even the language or theme defaults). Opt-in storage can be deleted in one step.
+- AI keys are read only by the server. The test build checks that no key reaches `dist/`.
+- The service worker is opt-in, never caches `/api/`, and is generated at build time with a versioned precache (`vite.config.js` → `src/sw.js`).
+
+## Run
+
+```bash
+npm install
+npm run dev                  # front + API on http://localhost:5173
+npm run seed:demo            # fictional demo data (badged "demo"); --clear removes it
+npm test                     # unit tests (node:test)
+npm run lint
+npm run build && npm start   # production server on http://localhost:4173
+
+# End-to-end tests (desktop + mobile, production build, real CSP):
+npx playwright install chromium        # once, or reuse an installed browser:
+PW_CHANNEL=msedge npm run test:e2e     # PowerShell: $env:PW_CHANNEL='msedge'; npm run test:e2e
+```
+
+Configuration lives in `.env.local` (see `.env.example`):
+- `ADMIN_TOKEN` enables moderation at `#/moderation`.
+- `STORIES_OPEN=1` opens testimonies.
+- `AI_API_KEY` (+ `AI_BASE_URL`, `AI_MODEL`) enables the chatbot's AI mode.
+
+In production, serve over HTTPS (required for the journal encryption and offline mode) and set `TRUST_PROXY=1` behind a reverse proxy.
+
+Dev-only dependencies `@playwright/test` and `axe-core` are used for the end-to-end and accessibility tests. They add nothing to the production bundle.
+
+## Before publishing
+
+- Have the health, legal and emergency content, and **all translations** (Arabic, Darija, English), reviewed by professionals (doctor, lawyer, association) and native speakers.
+- Call every number again, and confirm the hours of 8350 and 2511 with UNFM and ONDE.
+- Call every directory entry marked `directory` or `review` (`src/data/resources.js`), then mark it `verified` with the date. Known contradictions: UAF Annajda Rabat (05 37 70 09 64 vs 05 37 72 72 22), ADFM, the Ministry’s central unit (number only on NOMORE). Ask the Ministry of Health for the list of the 103 hospital units before listing them individually.
+- Have a doctor review the medical texts added for care after 72 hours and STI testing, and the digital-safety guides reviewed by a specialist.
+- Re-check the sources marked `review` and `secondary` against the official texts (Bulletin officiel, ministries).
+- No official partnership exists with any organisation cited. Do not claim one without a written agreement.

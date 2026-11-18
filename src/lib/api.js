@@ -1,0 +1,56 @@
+async function request(path, { method = 'GET', body, token } = {}) {
+  const headers = {}
+  if (body) headers['Content-Type'] = 'application/json'
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    const err = new Error(data.error || 'request_failed')
+    err.status = res.status
+    err.code = data.error
+    throw err
+  }
+  return data
+}
+
+const q = (params) => {
+  const s = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString()
+  return s ? `?${s}` : ''
+}
+const id = encodeURIComponent
+
+export const api = {
+  // Public
+  stories: (filters = {}) => request(`/api/stories${q(filters)}`),
+  story: (ref) => request(`/api/stories/${id(ref)}`),
+  submitStory: (story) => request('/api/stories', { method: 'POST', body: story }),
+  storyStatus: (code) => request('/api/stories/status', { method: 'POST', body: { code } }),
+  updateStory: (code, story) => request('/api/stories/update', { method: 'POST', body: { ...story, code } }),
+  withdrawStory: (code) => request('/api/stories/withdraw', { method: 'POST', body: { code } }),
+  report: (type, ref, reason) => request('/api/reports', { method: 'POST', body: { type, ref, reason } }),
+  contributions: (filters = {}) => request(`/api/contributions${q(filters)}`),
+  contribution: (ref) => request(`/api/contributions/${id(ref)}`),
+  experts: () => request('/api/experts'),
+  expert: (ref) => request(`/api/experts/${id(ref)}`),
+
+  // Accounts
+  login: (credentials) => request('/api/auth/login', { method: 'POST', body: credentials }),
+  logout: (token) => request('/api/auth/logout', { method: 'POST', token }),
+  me: (token) => request('/api/auth/me', { token }),
+  register: (data) => request('/api/experts/register', { method: 'POST', body: data }),
+
+  // Expert space
+  proMe: (token) => request('/api/pro/me', { token }),
+  proProfile: (token, profile) => request('/api/pro/profile', { method: 'PUT', token, body: profile }),
+  proContributions: (token) => request('/api/pro/contributions', { token }),
+  proCreate: (token, data) => request('/api/pro/contributions', { method: 'POST', token, body: data }),
+  proUpdate: (token, ref, data) => request(`/api/pro/contributions/${id(ref)}`, { method: 'PUT', token, body: data }),
+  proWithdraw: (token, ref) => request(`/api/pro/contributions/${id(ref)}/withdraw`, { method: 'POST', token }),
+
+  // Moderation: kind is stories | contributions | experts | reports | accounts
+  adminList: (token, kind, status) => request(`/api/admin/${kind}${q({ status })}`, { token }),
+  adminAct: (token, kind, itemId, body) => request(`/api/admin/${kind}/${id(itemId)}`, { method: 'POST', token, body }),
+  adminCreateModerator: (token, data) => request('/api/admin/accounts', { method: 'POST', token, body: data }),
+  audit: (token) => request('/api/admin/audit', { token }),
+}
