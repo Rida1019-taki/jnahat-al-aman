@@ -56,6 +56,12 @@ export default function Digital() {
     <div className="page">
       <PageHead route="numerique" eyebrow={d.eyebrow} title={d.title} lede={d.lede} illustration="phone" />
 
+      <p className="hint">
+        <a className="link-button" href={href('formations')}>
+          {t.hub.trainings.fromDigital} <span className="arrow" aria-hidden="true">→</span>
+        </a>
+      </p>
+
       <aside className="caution caution-strong">
         <h2 className="section-label">{d.cautionTitle}</h2>
         <ul className="dash-list">

@@ -11,6 +11,7 @@ import {
   STORY_CATEGORIES,
   STORY_CHECKS,
   STORY_KINDS,
+  youtubeId,
 } from '../src/lib/hub.js'
 import { HttpError, cleanText, createLimiter, createStore, readJson, sanitizeStory, send } from './http.js'
 
@@ -41,13 +42,13 @@ function newCode() {
 }
 const normCode = (code) => String(code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
 
-async function hashPassword(password) {
+export async function hashPassword(password) {
   const salt = randomBytes(16)
   const key = await scryptAsync(password, salt, 64)
   return `scrypt$${salt.toString('base64')}$${key.toString('base64')}`
 }
 
-async function checkPassword(password, stored) {
+export async function checkPassword(password, stored) {
   const [, saltB64, keyB64] = String(stored ?? '').split('$')
   // Always run scrypt so unknown usernames take as long as wrong passwords.
   const salt = saltB64 ? Buffer.from(saltB64, 'base64') : randomBytes(16)
@@ -99,6 +100,8 @@ function contributionFields(body) {
   if (!type) throw new HttpError(422, 'invalid_type')
   const kind = type === 'resource' ? pick(body.kind, RESOURCE_KINDS) : null
   if (type === 'resource' && !kind) throw new HttpError(422, 'invalid_kind')
+  const video = type === 'video' ? youtubeId(body.video) : null
+  if (type === 'video' && !video) throw new HttpError(422, 'invalid_video')
   const steps = (Array.isArray(body.steps) ? body.steps : [])
     .slice(0, LIMITS.steps)
     .map((s) => ({ title: text(s?.title, LIMITS.cTitle), text: text(s?.text, LIMITS.stepText) }))
@@ -106,6 +109,7 @@ function contributionFields(body) {
   const fields = {
     type,
     kind,
+    video,
     title: text(body.title, LIMITS.cTitle).replace(/\n/g, ' '),
     summary: text(body.summary, LIMITS.cSummary),
     body: text(body.body, LIMITS.cBody),
@@ -124,6 +128,8 @@ function contributionFields(body) {
   if (type === 'plan' && (steps.length < 2 || !fields.urgent)) throw new HttpError(422, 'plan_incomplete')
   if (type === 'solution' && steps.length === 0 && !fields.body) throw new HttpError(422, 'solution_incomplete')
   if (type === 'resource' && !fields.body && steps.length === 0) throw new HttpError(422, 'resource_incomplete')
+  // A video needs a written summary: what she will learn, before deciding to load it.
+  if (type === 'video' && !fields.summary) throw new HttpError(422, 'video_incomplete')
   return fields
 }
 
@@ -170,7 +176,7 @@ const publicExpert = (a) => ({
   ...(a.demo ? { demo: true } : {}),
 })
 
-export function createHub({ dataFile, adminToken, storiesOpen, visitorOf }) {
+export function createHub({ dataFile, adminToken, storiesOpen, visitorOf, orgOf = async () => null }) {
   const dir = path.dirname(dataFile)
   const base = path.basename(dataFile, '.json')
   const sibling = (name) => path.join(dir, base === 'stories' ? `${name}.json` : `${base}.${name}.json`)
@@ -303,13 +309,23 @@ export function createHub({ dataFile, adminToken, storiesOpen, visitorOf }) {
 
   const approvedStory = async (ref) => (await stories.all()).find((s) => s.ref === ref && s.status === 'approved') ?? null
 
-  async function publicContribution(c) {
+  /** Public author: a verified expert, or a verified partner organisation (portal). */
+  async function authorOf(c) {
+    if (c.orgId) {
+      const org = await orgOf(c.orgId)
+      return org ? { ref: null, displayName: org.name, category: 'association', org: org.type, verified: org.active } : null
+    }
     const author = (await accounts.all()).find((a) => a.id === c.expertId)
+    return author ? { ref: author.ref, displayName: author.profile.displayName, category: author.profile.category, verified: author.status === 'active' } : null
+  }
+
+  async function publicContribution(c) {
     const approvedRefs = new Set((await stories.all()).filter((s) => s.status === 'approved').map((s) => s.ref))
     return {
       ref: c.ref,
       type: c.type,
       kind: c.kind,
+      video: c.video ?? null,
       title: c.title,
       summary: c.summary,
       body: c.body,
@@ -324,15 +340,20 @@ export function createHub({ dataFile, adminToken, storiesOpen, visitorOf }) {
       storyRefs: storiesOpen ? c.storyRefs.filter((r) => approvedRefs.has(r)) : [],
       publishedAt: c.publishedAt,
       reviewedAt: c.reviewedAt,
-      author: author ? { ref: author.ref, displayName: author.profile.displayName, category: author.profile.category, verified: author.status === 'active' } : null,
+      author: await authorOf(c),
       ...(c.demo ? { demo: true } : {}),
     }
   }
 
-  /** Approved contributions whose author is still a verified, active expert. */
+  /** Approved contributions whose author (expert or organisation) is still verified and active. */
   async function liveContributions() {
     const active = new Set((await accounts.all()).filter((a) => a.role === 'expert' && a.status === 'active').map((a) => a.id))
-    return (await contributions.all()).filter((c) => c.status === 'approved' && active.has(c.expertId))
+    const live = []
+    for (const c of await contributions.all()) {
+      if (c.status !== 'approved') continue
+      if (c.orgId ? (await orgOf(c.orgId))?.active : active.has(c.expertId)) live.push(c)
+    }
+    return live
   }
 
   const findById = async (store, id) => {
@@ -646,12 +667,18 @@ export function createHub({ dataFile, adminToken, storiesOpen, visitorOf }) {
       await requireRole(req, ['moderator', 'admin'])
       const status = url.searchParams.get('status') || 'pending'
       const all = await accounts.all()
-      const list = (await contributions.all())
-        .filter((c) => c.status === status)
-        .map((c) => {
-          const a = all.find((x) => x.id === c.expertId)
-          return { ...c, author: a ? { displayName: a.profile.displayName, category: a.profile.category, status: a.status } : null }
-        })
+      const list = await Promise.all(
+        (await contributions.all())
+          .filter((c) => c.status === status)
+          .map(async (c) => {
+            if (c.orgId) {
+              const org = await orgOf(c.orgId)
+              return { ...c, author: org ? { displayName: org.name, category: 'association', org: org.type, status: org.active ? 'active' : 'suspended' } : null }
+            }
+            const a = all.find((x) => x.id === c.expertId)
+            return { ...c, author: a ? { displayName: a.profile.displayName, category: a.profile.category, status: a.status } : null }
+          }),
+      )
       return send(res, 200, { contributions: list })
     }
 
@@ -661,8 +688,8 @@ export function createHub({ dataFile, adminToken, storiesOpen, visitorOf }) {
       const c = await findById(contributions, m[1])
       if (body.action === 'approve') {
         if (!body.checks || !CONTRIBUTION_CHECKS.every((k) => body.checks[k] === true)) throw new HttpError(422, 'review_incomplete')
-        const author = (await accounts.all()).find((a) => a.id === c.expertId)
-        if (author?.status !== 'active') throw new HttpError(409, 'author_not_verified')
+        const authorActive = c.orgId ? (await orgOf(c.orgId))?.active : (await accounts.all()).find((a) => a.id === c.expertId)?.status === 'active'
+        if (!authorActive) throw new HttpError(409, 'author_not_verified')
         if (Array.isArray(body.storyRefs)) {
           const approved = new Set((await stories.all()).filter((s) => s.status === 'approved').map((s) => s.ref))
           c.storyRefs = [...new Set(body.storyRefs.map(String))].filter((r) => approved.has(r)).slice(0, 10)
@@ -807,5 +834,31 @@ export function createHub({ dataFile, adminToken, storiesOpen, visitorOf }) {
     }
   }
 
-  return { route, verifiedExperts, stats }
+  // ---------- Partner organisations (server/partners.js) ----------
+  // Their contributions go through exactly the same moderation as experts' ones.
+
+  async function submitOrgContribution(orgId, body) {
+    limits.write(orgId)
+    const fields = contributionFields(body)
+    const c = { id: randomUUID(), ref: newRef(), expertId: null, orgId, ...fields, status: 'pending', createdAt: today(), publishedAt: null, reviewedAt: null, message: '', notes: [] }
+    ;(await contributions.all()).push(c)
+    await contributions.save()
+    return { ref: c.ref, status: c.status }
+  }
+
+  async function orgContributions(orgId) {
+    return (await contributions.all())
+      .filter((c) => c.orgId === orgId && !['deleted', 'rejected'].includes(c.status))
+      .map(({ notes: _internal, orgId: _org, expertId: _id, id: _rid, ...c }) => c)
+  }
+
+  async function withdrawOrgContribution(orgId, ref) {
+    const c = (await contributions.all()).find((x) => x.ref === ref && x.orgId === orgId)
+    if (!c) throw new HttpError(404, 'not_found')
+    c.status = 'withdrawn'
+    await contributions.save()
+    return { ref: c.ref, status: c.status }
+  }
+
+  return { route, verifiedExperts, stats, submitOrgContribution, orgContributions, withdrawOrgContribution }
 }

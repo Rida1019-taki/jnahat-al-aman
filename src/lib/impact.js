@@ -5,7 +5,7 @@
 export const IMPACT_EVENTS = ['awareness', 'directory', 'call', 'referral', 'feedback_useful', 'feedback_hard', 'feedback_a11y']
 
 /** Pages counted as "awareness information" when visited (category only, never the page). */
-export const AWARENESS_ROUTES = ['comprendre', 'danger', 'droits', 'numerique', 'sante', 'apres', 'mineures', 'proche']
+export const AWARENESS_ROUTES = ['comprendre', 'danger', 'droits', 'numerique', 'formations', 'sante', 'apres', 'mineures', 'proche']
 
 const CONSENT_KEY = 'jl.impact'
 

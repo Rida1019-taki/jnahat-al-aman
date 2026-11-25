@@ -35,6 +35,7 @@ import Pro from './pages/hub/Pro.jsx'
 import Share from './pages/hub/Share.jsx'
 import { ContributionPage, ExpertPage, Solutions } from './pages/hub/Solutions.jsx'
 import { Stories, StoryPage } from './pages/hub/Stories.jsx'
+import Trainings from './pages/hub/Trainings.jsx'
 
 const pages = {
   '': Home,
@@ -51,6 +52,7 @@ const pages = {
   alerter: Alert,
   journal: Journal,
   numerique: Digital,
+  formations: Trainings,
   traces: Traces,
   aide: Help,
   parler: Chat,

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useI18n } from '../../i18n.jsx'
 import { api } from '../../lib/api.js'
-import { CONTRIBUTION_CHECKS, STORY_CATEGORIES, STORY_CHECKS, STORY_KINDS } from '../../lib/hub.js'
+import { CONTRIBUTION_CHECKS, STORY_CATEGORIES, STORY_CHECKS, STORY_KINDS, youtubeWatchUrl } from '../../lib/hub.js'
 import { href } from '../../lib/router.js'
 import { Paragraphs } from './shared.jsx'
 
@@ -173,7 +173,7 @@ function ContributionItem({ c, act }) {
         <span className="badge">{h.types[c.type]}</span>
         {c.author && (
           <span className="hint">
-            {c.author.displayName} · {h.expertCategories[c.author.category]} · {h.statuses[c.author.status]}
+            {c.author.displayName} · {c.author.org ? h.orgTypes[c.author.org] : h.expertCategories[c.author.category]} · {h.statuses[c.author.status]}
           </span>
         )}
       </p>
@@ -181,6 +181,14 @@ function ContributionItem({ c, act }) {
         {c.title}
       </h3>
       {c.summary && <p dir="auto">{c.summary}</p>}
+      {c.video && (
+        <p>
+          {h.types.video} —{' '}
+          <a href={youtubeWatchUrl(c.video)} target="_blank" rel="noopener noreferrer" dir="ltr">
+            {youtubeWatchUrl(c.video)}
+          </a>
+        </p>
+      )}
       {c.urgent && (
         <p className="caution" dir="auto">
           {c.urgent}

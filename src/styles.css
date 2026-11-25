@@ -4337,6 +4337,77 @@ textarea.input {
   margin-block-start: 2.5rem;
 }
 
+/* ---------- Video trainings ---------- */
+
+.partner-directory {
+  display: grid;
+  gap: 1rem;
+  margin-block-start: 3rem;
+}
+
+.training-cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+}
+
+.video {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.video-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--deep);
+}
+
+.video-frame iframe {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+}
+
+/* Nothing is fetched from YouTube before she presses play: the poster is drawn locally. */
+.video-play {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.6rem;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 1rem;
+  border: 0;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--deep) 70%, #fff) 0%, var(--deep) 70%);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.video-play-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 3.6rem;
+  block-size: 3.6rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+
+.video-play-icon::before {
+  content: '';
+  margin-left: 0.3rem;
+  border-block: 0.7rem solid transparent;
+  border-left: 1.1rem solid var(--deep);
+}
+
+.video-play:hover .video-play-icon {
+  transform: scale(1.08);
+}
+
 .hub-pro-head {
   justify-content: space-between;
   margin-block-end: 1.5rem;

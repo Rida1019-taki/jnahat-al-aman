@@ -26,6 +26,7 @@ The home page is organised in four steps, each directly reachable without answer
 - **Alerter**: the "Signal for Help" gesture and code-word advice.
 - **Mon journal**: an encrypted incident log. AES-256-GCM via Web Crypto, with the key derived from a passphrase by PBKDF2-SHA-256 (310,000 iterations). The key is non-extractable and never stored, and every save uses a fresh 96-bit nonce. It locks after 5 idle minutes and must be unlocked again with the passphrase. The page explains what encryption cannot protect against (spyware, keyloggers, someone looking at the screen).
 - **Sécurité numérique**: stalkerware signs, phone and account checklists, what to do about sextortion, and E-Blagh. A "my situation" selector (he has my phone, knows my passwords, always knows where I am, threatens photos, fake account, I am leaving) opens the relevant guides first: phone surveillance, location sharing, suspicious apps, passwords, social media, fake accounts and blackmail, intimate photos, protecting accounts. Each guide says when a step can alert the abuser. The app never changes a setting itself.
+- **Formations vidéo** (`#/formations`, `src/pages/hub/Trainings.jsx`): short videos by verified experts (securing a phone, spotting a spy app, protecting accounts, blackmail), filterable by type of violence. Experts publish them from `#/espace-pro` as a contribution of type *Formation vidéo* with a YouTube link and a required summary; only the 11-character video id is stored (`youtubeId` in `src/lib/hub.js`), and each video goes through the same moderation as other contributions. The player is click-to-load: nothing is requested from YouTube until she presses play, then it uses `youtube-nocookie.com` and sends only the site origin as referrer (YouTube refuses embeds without one). The page explains this before any video is played. `npm run seed:demo` adds three published videos and one pending video as a simulation.
 - **Effacer les données locales de cette application** (`#/traces`): lists and deletes everything the app stored, including the offline copy. It explains what this cannot delete (browser history, synced accounts, operator or Wi-Fi logs, screenshots, keyboards, spyware), how Quick Exit works, gives per-browser history guides, and has the opt-in offline mode.
 
 ### Getting help
@@ -73,11 +74,15 @@ Closed by default: `GET /api/stories` returns nothing, and `POST` returns 503. S
 - rejected texts are deleted;
 - there are no comments and no messaging.
 
+## Partner portal
+
+A separate site, `../jnahat-pro`, for listening and shelter centres, associations, hospital care units and companies. It covers login with 2FA, the organisation profile, availability, referrals between partners, content publishing, the team, statistics and admin verification. It uses this API (`server/partners.js`, `/api/partners/*`, tests in `server/partners.test.js`). Verified partners appear under "Trouver de l’aide" (`src/components/PartnerDirectory.jsx`), never with a shelter address or availability. Their content goes through the same moderation as experts' content. Design choices and retention rules are in `../jnahat-pro/README.md`.
+
 ## Privacy and security
 
-- No account, no cookies, no tracking by default, no third-party fonts or images, no external requests (checked by the e2e tests).
+- No account, no cookies, no tracking by default, no third-party fonts or images, no external requests (checked by the e2e tests). The only exception is a training video, and only after she presses play (`#/formations`).
 - **Impact indicators** (`#/impact`, `server/impact.js`): published answers, verified experts and directory entries by verification status are computed from existing data. Usage counters are **opt-in** (`jl.impact` on the device): when on, the browser sends a single event name (`awareness`, `directory`, `call`, `referral`, or a one-tap feedback) and the server adds 1 to that day’s total. No IP, identifier, cookie, page address, number called or time of day is stored; totals are kept at most 400 days.
-- Production headers: strict CSP (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`…), `Referrer-Policy: no-referrer`, `X-Frame-Options`, `nosniff`, CORP/COOP, and a restrictive `Permissions-Policy`.
+- Production headers: strict CSP (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`, `frame-src` limited to `https://www.youtube-nocookie.com` for the video player…), `Referrer-Policy: no-referrer`, `X-Frame-Options`, `nosniff`, CORP/COOP, and a restrictive `Permissions-Policy`.
 - IP addresses are never written to disk. Rate limiting uses salted hashes kept in memory.
 - Nothing is written to `localStorage` by default (not even the language or theme defaults). Opt-in storage can be deleted in one step.
 - AI keys are read only by the server. The test build checks that no key reaches `dist/`.

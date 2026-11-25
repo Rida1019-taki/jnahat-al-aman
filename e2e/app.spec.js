@@ -8,7 +8,7 @@ const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 
 const ROUTES = [
   '', 'commencer', 'urgences', 'parler', 'comprendre', 'danger', 'droits', 'plan', 'contacts', 'alerter', 'journal',
-  'numerique', 'demarches', 'traces', 'aide', 'sante', 'apres', 'mineures', 'proche', 'respirer', 'temoignages', 'sources',
+  'numerique', 'formations', 'demarches', 'traces', 'aide', 'sante', 'apres', 'mineures', 'proche', 'respirer', 'temoignages', 'sources',
   'histoires', 'partager', 'solutions', 'espace-pro', 'moderation',
 ]
 

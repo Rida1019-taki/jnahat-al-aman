@@ -19,6 +19,8 @@ const api = createApi({
   dataFile: process.env.DATA_FILE || path.join(root, 'server', 'data', 'stories.json'),
   adminToken: process.env.ADMIN_TOKEN,
   trustProxy: process.env.TRUST_PROXY === '1',
+  // Two-factor authentication is mandatory for the partner portal in production.
+  partner2fa: process.env.PARTNER_2FA === 'optional' ? 'optional' : 'required',
   storiesOpen: process.env.STORIES_OPEN === '1',
   ai: { apiKey: process.env.AI_API_KEY, baseUrl: process.env.AI_BASE_URL, model: process.env.AI_MODEL },
 })
@@ -38,7 +40,7 @@ const types = {
 
 const securityHeaders = {
   'Content-Security-Policy':
-    "default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    "default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; media-src 'none'; object-src 'none'; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',

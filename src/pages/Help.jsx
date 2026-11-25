@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import HelpMap from '../components/HelpMap.jsx'
 import PageHead from '../components/PageHead.jsx'
+import PartnerDirectory from '../components/PartnerDirectory.jsx'
 import { sourceById } from '../data/credits.js'
 import { SERVICES, cities, directionsUrl, distanceKm, filterOrganizations, formatPhone, organizations, regions } from '../data/resources.js'
 import { useI18n } from '../i18n.jsx'
@@ -203,6 +204,8 @@ export default function Help() {
           )
         })}
       </ul>
+
+      <PartnerDirectory region={region} />
 
       <section className="split split-tinted">
         <h2 className="section-label">{h.cellsTitle}</h2>

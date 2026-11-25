@@ -49,7 +49,7 @@ export default {
   },
   footer: {
     about: 'Jnahat l-Aman is an independent information tool. It does not replace emergency services, medical advice or legal advice, and it has no official partnership.',
-    privacy: 'No account, no cookies, no audience tracking without your consent, nothing loaded from outside.',
+    privacy: 'No account, no cookies, no audience tracking without your consent, nothing loaded from outside (except a training video, when you press play).',
     emergency: 'Immediate danger: 19 in town, 177 outside towns, 112 from a mobile phone.',
     credits: 'Sources and credits',
     impact: 'Impact',

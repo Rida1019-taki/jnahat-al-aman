@@ -159,11 +159,49 @@ test('share → review → expert answer → report → withdraw, with nothing p
   expect(dialogs, 'no script ever ran from user text').toEqual([])
 })
 
+test('a published video training loads nothing from YouTube until she presses play', async ({ page }, info) => {
+  const tag = `${info.project.name}${info.repeatEachIndex || ''}`
+  const admin = { Authorization: `Bearer ${ADMIN_KEY}` }
+  const username = 'video.e2e'
+  // One account for both projects: registrations are rate limited (3 per day).
+  await page.request.post('/api/experts/register', { data: { username, password: 'synthetic-password-e2e', displayName: 'Vidéaste fictive', category: 'cyber', bio: 'Profil fictif.', areas: ['En ligne'], verification: 'Fictif 0000' } })
+  const { experts } = await (await page.request.get('/api/admin/experts?status=pending', { headers: admin })).json()
+  const account = experts.find((e) => e.username === username)
+  // Already verified when the other project ran first.
+  if (account) await page.request.post(`/api/admin/experts/${account.id}`, { headers: admin, data: { action: 'verify' } })
+  const { token } = await (await page.request.post('/api/auth/login', { data: { username, password: 'synthetic-password-e2e' } })).json()
+  const title = `Formation fictive ${tag}`
+  const created = await page.request.post('/api/pro/contributions', {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { type: 'video', video: 'https://youtu.be/dQw4w9WgXcQ', title, summary: 'Résumé fictif.', references: [{ title: 'OMS', url: 'https://www.who.int/' }], categories: ['cyber'] },
+  })
+  expect(created.status()).toBe(201)
+  const { contributions } = await (await page.request.get('/api/admin/contributions', { headers: admin })).json()
+  await page.request.post(`/api/admin/contributions/${contributions.find((c) => c.title === title).id}`, { headers: admin, data: { action: 'approve', checks: { general: true, references: true, safety: true } } })
+
+  const external = []
+  page.on('request', (r) => !new URL(r.url()).hostname.match(/^(localhost|127\.0\.0\.1)$/) && external.push(r.url()))
+  // The player itself is never fetched in tests.
+  await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<p>player</p>' }))
+  await setLang(page, 'fr')
+  await page.goto('/#/formations')
+  const card = page.locator('.hub-card').filter({ hasText: title })
+  await expect(card.getByRole('button', { name: `Lancer la vidéo : ${title}` })).toBeVisible()
+  await expect(page.locator('iframe')).toHaveCount(0)
+  expect(external, 'nothing leaves the site before play').toEqual([])
+
+  await card.getByRole('button', { name: /Lancer la vidéo/ }).click()
+  await expect(card.locator('iframe')).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0')
+  await expect(card.frameLocator('iframe').getByText('player')).toBeVisible()
+  await card.getByRole('button', { name: 'Fermer la vidéo' }).click()
+  await expect(card.locator('iframe')).toHaveCount(0)
+})
+
 for (const lang of ['fr', 'ar']) {
   test(`stories pages are accessible and fit the screen (${lang})`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await setLang(page, lang)
-    for (const route of ['histoires', 'partager', 'solutions', 'espace-pro', 'moderation']) {
+    for (const route of ['histoires', 'partager', 'solutions', 'formations', 'espace-pro', 'moderation']) {
       await page.goto(`/#/${route}`)
       await expect(page.locator('main h1')).toBeVisible()
       await expect(page.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr')

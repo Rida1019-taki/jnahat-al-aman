@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useI18n } from '../../i18n.jsx'
 import { api } from '../../lib/api.js'
+import { youtubeEmbedUrl, youtubeWatchUrl } from '../../lib/hub.js'
 import { href } from '../../lib/router.js'
 import { useDate } from './hooks.js'
 
@@ -30,6 +31,20 @@ export function Loading({ state }) {
 export function DemoBadge({ item }) {
   const { t } = useI18n()
   return item.demo ? <span className="badge badge-secondary">{t.hub.common.demo}</span> : null
+}
+
+/** "By …": a verified expert (linked to her profile) or a partner organisation. */
+export function AuthorLine({ author }) {
+  const { t } = useI18n()
+  const h = t.hub
+  if (!author) return null
+  return (
+    <p className="hub-byline">
+      {h.solutions.by} {author.ref ? <a href={href(`expert/${author.ref}`)}>{author.displayName}</a> : <span dir="auto">{author.displayName}</span>} ·{' '}
+      {author.org ? h.orgTypes[author.org] : h.expertCategories[author.category]}{' '}
+      {author.verified && <span className="badge badge-verified">{author.org ? h.solutions.verifiedOrg : h.solutions.verified}</span>}
+    </p>
+  )
 }
 
 /** Chip filter row. The value '' means "all". */
@@ -125,12 +140,7 @@ export function ContributionCard({ c, badge }) {
         <a href={href(`solution/${c.ref}`)}>{c.title}</a>
       </h3>
       {c.summary && <p dir="auto">{c.summary}</p>}
-      {c.author && (
-        <p className="hub-byline">
-          {h.solutions.by} {c.author.displayName} · {h.expertCategories[c.author.category]}{' '}
-          {c.author.verified && <span className="badge badge-verified">{h.solutions.verified}</span>}
-        </p>
-      )}
+      <AuthorLine author={c.author} />
       <p className="hint">{h.common.published(date(c.publishedAt))}</p>
     </article>
   )
@@ -142,5 +152,49 @@ export function EmergencyNote() {
     <p className="hub-emergency">
       {t.hub.common.emergency} <a href={href('urgences')}>{t.hub.common.emergencyLink}</a>
     </p>
+  )
+}
+
+/**
+ * Click-to-load player: no request reaches YouTube until she presses play, so opening the
+ * page leaves no trace with a third party. The frame is removed again with "Close".
+ */
+export function VideoPlayer({ id, title }) {
+  const { t } = useI18n()
+  const v = t.hub.trainings
+  const [playing, setPlaying] = useState(false)
+  return (
+    <div className="video">
+      <div className="video-frame">
+        {playing ? (
+          <iframe
+            src={youtubeEmbedUrl(id)}
+            title={title}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            // YouTube refuses to play embeds without a referrer; only the site's origin is sent.
+            referrerPolicy="strict-origin"
+            sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"
+          />
+        ) : (
+          <button type="button" className="video-play" aria-label={v.playLabel(title)} onClick={() => setPlaying(true)}>
+            <span className="video-play-icon" aria-hidden="true" />
+            <span aria-hidden="true">{v.play}</span>
+          </button>
+        )}
+      </div>
+      <p className="hint">
+        {playing ? (
+          <button type="button" className="link-button" onClick={() => setPlaying(false)}>
+            {v.close}
+          </button>
+        ) : (
+          v.loadNote
+        )}{' '}
+        <a href={youtubeWatchUrl(id)} target="_blank" rel="noopener noreferrer">
+          {v.openYoutube} <span aria-hidden="true">↗</span>
+        </a>
+      </p>
+    </div>
   )
 }

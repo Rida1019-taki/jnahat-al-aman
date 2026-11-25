@@ -10,7 +10,16 @@ const dataFile = path.resolve(process.env.DATA_FILE || 'server/data/stories.json
 const dir = path.dirname(dataFile)
 const base = path.basename(dataFile, '.json')
 const sibling = (name) => path.join(dir, base === 'stories' ? `${name}.json` : `${base}.${name}.json`)
-const files = { stories: dataFile, accounts: sibling('accounts'), contributions: sibling('contributions'), reports: sibling('reports') }
+const files = {
+  stories: dataFile,
+  accounts: sibling('accounts'),
+  contributions: sibling('contributions'),
+  reports: sibling('reports'),
+  orgs: sibling('partner-orgs'),
+  partnerUsers: sibling('partner-users'),
+  referrals: sibling('partner-referrals'),
+  partnerStats: sibling('partner-stats'),
+}
 
 const PASSWORD = process.env.DEMO_PASSWORD || 'demo-jnahat-2026'
 const clear = process.argv.includes('--clear')
@@ -55,6 +64,16 @@ const SRC = {
   nomore: { title: 'NOMORE Global Directory — Maroc', url: 'https://nomoredirectory.org/morocco/' },
   hcp: { title: 'HCP — Enquête nationale sur la violence 2019', url: 'https://www.hcp.ma/file/230144/' },
 }
+
+// Public YouTube videos used to simulate expert trainings, checked with YouTube oEmbed (title and channel).
+// The producer is named in each summary; the demo expert only "shares" it.
+const VIDEOS = {
+  stalkerware: { id: '_Kkl75GtdS4', title: 'StaySafeOnline — Stalkerware: Technology-Facilitated Domestic Violence (YouTube)' },
+  sextortion: { id: 'ArrYPS19HKc', title: 'SMEX — إبتزاز النساء عبر الانترنت وطرق الحماية (YouTube)' },
+  traquees: { id: 'xaPE-O44G3s', title: 'TRAQUÉES — Les cyberviolences conjugales (YouTube)' },
+  smexSafety: { id: 'cdUL0E-t9vU', title: 'SMEX — Digital Safety and Security (YouTube)' },
+}
+const videoRef = (v) => ({ title: v.title, url: `https://www.youtube.com/watch?v=${v.id}` })
 
 const story = (s) => ({
   id: randomUUID(),
@@ -137,7 +156,7 @@ function demoContributions(experts, stories) {
   const by = Object.fromEntries(experts.map((e) => [e.profile.category, e.id]))
   const storyOf = (cat) => stories.filter((s) => s.category === cat).map((s) => s.ref)
   const c = (expertId, fields, ago) => ({
-    id: randomUUID(), ref: ref(), expertId, kind: null, summary: '', body: '', steps: [], audience: '', precautions: '', needs: '', urgent: '', whenProfessional: '',
+    id: randomUUID(), ref: ref(), expertId, kind: null, video: null, summary: '', body: '', steps: [], audience: '', precautions: '', needs: '', urgent: '', whenProfessional: '',
     categories: [], storyRefs: [], status: 'approved', createdAt: day(ago + 2), publishedAt: day(ago), reviewedAt: day(ago), message: '', notes: [], demo: true, ...fields,
   })
   return [
@@ -181,6 +200,19 @@ function demoContributions(experts, stories) {
       body: 'القانون 103-13 كيعتبر حرمان المرأة من مواردها عنف اقتصادي، وكيعاقب على التحرش الجنسي (الفصل 503-1-1 من القانون الجنائي). حتافظي بالميساجات والتواريخ وأسماء الشهود، وسولي جمعية ولا محامي قبل ما تقدمي شكاية.',
       precautions: 'إلا كنتي خايفة من ردة الفعل ديالو، ما تعلميهش بالإجراءات اللي كتديري.',
       references: [SRC.law] }, 5),
+    c(by.cyber, { type: 'video', video: VIDEOS.stalkerware.id, title: 'Logiciel espion : le repérer et réagir sans se mettre en danger', categories: ['cyber', 'control'],
+      summary: 'Vidéo en anglais de StaySafeOnline, avec le réseau américain NNEDV : ce qu’est un « stalkerware », comment le repérer sur son téléphone et que faire si on en est la cible.',
+      body: 'Je partage cette vidéo parce qu’elle explique clairement les signes d’un logiciel espion. Avant de supprimer quoi que ce soit, lisez aussi le guide « Sécurité numérique » de ce site.',
+      precautions: 'Supprimer un logiciel espion peut alerter la personne qui l’a installé. Faites d’abord un plan de sécurité, idéalement avec une association.',
+      references: [videoRef(VIDEOS.stalkerware), SRC.stalkerware] }, 1),
+    c(by.cyber, { type: 'video', video: VIDEOS.sextortion.id, title: 'الابتزاز الإلكتروني: كيفاش تحمي راسك', categories: ['cyber'], storyRefs: storyOf('cyber'),
+      summary: 'فيديو بالعربية من عند منظمة SMEX: شنو هو الابتزاز الإلكتروني اللي كتعرضو ليه النساء، وكيفاش تحافظي على الخصوصية والأمان ديالك ف مواقع التواصل.',
+      urgent: 'إلا كنتي فخطر جسدي، عيطي على 19 (الشرطة) ولا 177 (الدرك).',
+      references: [videoRef(VIDEOS.sextortion), SRC.eblagh] }, 4),
+    c(by.psychologist, { type: 'video', video: VIDEOS.traquees.id, title: 'Traquées : quand l’emprise passe par le téléphone', categories: ['cyber', 'control', 'psychological'],
+      summary: 'Documentaire de Marine Périn (71 min) sur les cyberviolences conjugales : surveillance du téléphone, harcèlement par SMS, diffusion d’images intimes. Quatre femmes racontent leur quotidien.',
+      precautions: 'Ce documentaire contient des témoignages difficiles. Regardez-le quand vous vous sentez en sécurité, et faites une pause si besoin.',
+      references: [videoRef(VIDEOS.traquees)] }, 8),
   ]
 }
 
@@ -200,7 +232,84 @@ function demoQueue(stories, contributions, passHash) {
     steps: [], references: [SRC.nomore], status: 'pending', publishedAt: null, reviewedAt: null, createdAt: day(0),
   }
   const report = { id: randomUUID(), type: 'story', ref: stories[1].ref, reason: 'identifying', status: 'open', createdAt: day(0), demo: true }
-  return { pendingStory, pendingExpert, pendingContribution, report }
+  // A video waiting for review, to show how an expert's training reaches moderators.
+  const pendingVideo = {
+    ...contributions[0], id: randomUUID(), ref: ref(), type: 'video', kind: null, video: VIDEOS.smexSafety.id, title: 'Sécurité numérique : les gestes de base', categories: ['cyber'], storyRefs: [],
+    summary: 'Vidéo de l’organisation SMEX (arabe, sous-titres anglais) : protéger ses données, ses communications et sa vie privée.', body: '', steps: [], precautions: '',
+    references: [videoRef(VIDEOS.smexSafety)], status: 'pending', publishedAt: null, reviewedAt: null, createdAt: day(0),
+  }
+  return { pendingStory, pendingExpert, pendingContribution, pendingVideo, report }
+}
+
+// Partner portal (jnahat-pro): fictional organisations, team members, referrals and monthly totals.
+// No phone numbers: a made-up number could belong to a real person.
+function demoPartners(passHash) {
+  const org = (type, profile, extra = {}) => ({
+    id: randomUUID(), ref: ref(), type, status: 'active', createdAt: day(120), decidedAt: day(110), reverifyAt: day(-255),
+    profile: { description: '', languages: ['ar', 'fr'], phone: '', hours: '', website: '', address: '', hasShelter: false, ...profile },
+    draft: null, availability: null, legalId: 'Identifiant fictif (démonstration)', message: '', demo: true, ...extra,
+  })
+  const hoursAgo = (h) => new Date(Date.now() - h * 3600000).toISOString()
+  const center = org('center', { name: 'Centre Amal (démo)', region: 'tanger-tetouan', city: 'tanger', services: ['listening', 'shelter', 'psychological', 'social'], description: 'Écoute, hébergement temporaire et accompagnement social.', hours: 'Lun–ven 9h–17h', address: 'Adresse confidentielle', hasShelter: true },
+    { availability: { accepting: 'limited', places: 2, updatedAt: hoursAgo(3) } })
+  const asso = org('association', { name: 'Association Nour (démo)', region: 'casablanca-settat', city: 'casablanca', services: ['listening', 'legal', 'psychological', 'economic'], description: 'Permanence juridique, groupes de parole, insertion professionnelle.', hours: 'Lun–sam 9h–18h', languages: ['ar', 'amz', 'fr'] },
+    { availability: { accepting: 'yes', places: null, updatedAt: hoursAgo(26) } })
+  const hospital = org('hospital', { name: 'Unité de prise en charge — CHU (démo)', region: 'marrakech-safi', city: 'marrakech', services: ['medical', 'psychological', 'social'], description: 'Accueil 24 h/24 aux urgences, certificat médical, orientation.', hours: '24 h/24' },
+    { availability: { accepting: 'yes', places: null, updatedAt: hoursAgo(130) } })
+  const company = org('company', { name: 'Atlas Industries (démo)', region: 'rabat-kenitra', city: 'rabat', services: [], description: 'Entreprise engagée : politique contre le harcèlement, formation des équipes.' })
+  const pending = org('association', { name: 'Association Tilila (démo)', region: 'souss-massa', city: 'agadir', services: ['listening', 'social'] },
+    { status: 'pending', decidedAt: undefined, reverifyAt: undefined, createdAt: day(1), verification: 'Récépissé fictif n° 000/2026, contact : bureau de l’association (données de démonstration).' })
+  const orgs = [center, asso, hospital, company, pending]
+
+  const user = (o, username, displayName, role) => ({
+    id: randomUUID(), orgId: o.id, username, displayName, passHash, role, status: 'active', createdAt: day(100), totp: null, lastStep: -1, mustChangePassword: false, demo: true,
+  })
+  const users = [
+    user(center, 'demo.centre', 'Fatima Z. — directrice', 'owner'),
+    user(center, 'demo.centre.ecoute', 'Leila M. — écoutante', 'staff'),
+    user(asso, 'demo.asso', 'Samira H. — présidente', 'owner'),
+    user(asso, 'demo.asso.coord', 'Hind B. — coordinatrice', 'manager'),
+    user(hospital, 'demo.hopital', 'Dr Karima O. — responsable de l’unité', 'owner'),
+    user(company, 'demo.entreprise', 'Nadia R. — RH', 'owner'),
+    user(pending, 'demo.tilila', 'Aicha T. — présidente', 'owner'),
+  ]
+
+  const code = () => {
+    const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+    const s = [...randomBytes(8)].map((b) => A[b % A.length]).join('')
+    return `R-${s.slice(0, 4)}-${s.slice(4)}`
+  }
+  const referral = (from, to, fields, ago) => ({
+    id: randomUUID(), code: code(), fromOrg: from.id, toOrg: to.id, language: 'ar', children: false, safeContact: 'via_referrer', note: '',
+    consent: { given: true, date: day(ago), scope: fields.services, recipient: to.ref }, createdAt: `${day(ago)}T10:30`, createdBy: users.find((u) => u.orgId === from.id).id, demo: true, ...fields,
+  })
+  const referrals = [
+    referral(asso, center, { services: ['shelter', 'psychological'], urgency: 'immediate', children: true, status: 'sent', note: 'Deux enfants en bas âge. Préfère être appelée le matin.' }, 0),
+    referral(hospital, asso, { services: ['legal', 'psychological'], urgency: '48h', status: 'accepted', decidedAt: `${day(1)}T09:00`, safeContact: 'she_calls' }, 2),
+    referral(center, hospital, { services: ['medical'], urgency: 'immediate', status: 'closed', outcome: 'supported', decidedAt: `${day(9)}T16:00`, safeContact: 'in_person' }, 10),
+    referral(asso, hospital, { services: ['medical'], urgency: 'week', status: 'declined', reason: 'out_of_area', decidedAt: `${day(19)}T11:00` }, 20),
+  ]
+
+  // Monthly totals (kept after referrals are deleted), so the statistics pages have history.
+  const stats = []
+  const now = new Date()
+  for (let i = 5; i >= 0; i--) {
+    const m = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)).toISOString().slice(0, 7)
+    for (const [o, base] of [[center, 3], [asso, 5], [hospital, 4]]) {
+      const n = base + ((i * 7 + base) % 4)
+      stats.push({ orgId: o.id, month: m, sent: n, received: n + 1, accepted: n - 1, declined: 1, closed: n - 2, demo: true })
+    }
+  }
+
+  // A resource published by an organisation through the same moderation.
+  const content = {
+    id: randomUUID(), ref: ref(), expertId: null, orgId: asso.id, type: 'resource', kind: 'checklist', video: null,
+    title: 'Avant un départ : les documents à mettre de côté', summary: 'Liste préparée par l’équipe juridique de l’association.',
+    body: 'Carte d’identité, acte de mariage, actes de naissance des enfants, ordonnances, copies des plaintes ou certificats médicaux. Si possible, gardez des copies chez une personne de confiance.',
+    steps: [], audience: '', precautions: 'Ne rassemblez pas tout d’un coup si cela peut éveiller les soupçons.', needs: '', urgent: '', whenProfessional: '',
+    references: [SRC.law], categories: ['physical', 'economic'], storyRefs: [], status: 'approved', createdAt: day(12), publishedAt: day(10), reviewedAt: day(10), message: '', notes: [], demo: true,
+  }
+  return { orgs, users, referrals, stats, content }
 }
 
 const keep = (list) => list.filter((x) => !x.demo)
@@ -214,8 +323,14 @@ if (!clear) {
   const q = demoQueue(stories, contributions, passHash)
   current.stories.push(...stories, q.pendingStory)
   current.accounts.push(...experts, q.pendingExpert)
-  current.contributions.push(...contributions, q.pendingContribution)
+  current.contributions.push(...contributions, q.pendingContribution, q.pendingVideo)
   current.reports.push(q.report)
+  const partners = demoPartners(passHash)
+  current.orgs.push(...partners.orgs)
+  current.partnerUsers.push(...partners.users)
+  current.referrals.push(...partners.referrals)
+  current.partnerStats.push(...partners.stats)
+  current.contributions.push(partners.content)
 }
 
 for (const [k, f] of Object.entries(files)) await save(f, current[k])
@@ -223,7 +338,10 @@ for (const [k, f] of Object.entries(files)) await save(f, current[k])
 if (clear) console.log('Demo data removed.')
 else {
   console.log(`Demo data written to ${dir}`)
-  console.log('  11 published (7 French, 4 Arabic/Darija) + 1 pending testimonies, 4 verified + 1 pending experts, 8 published (6 French, 2 Arabic) + 1 pending contributions, 1 open report.')
+  console.log('  11 published (7 French, 4 Arabic/Darija) + 1 pending testimonies, 4 verified + 1 pending experts, 11 published (6 French, 2 Arabic, 3 video trainings) + 2 pending contributions (one video), 1 open report.')
+  console.log('  Video trainings: #/formations (videos load from YouTube only after pressing play).')
   console.log(`  Expert logins (#/espace-pro): demo.psy, demo.avocate, demo.medecin, demo.cyber — password: ${PASSWORD}`)
+  console.log('  Partner portal (jnahat-pro): 4 verified + 1 pending organisations, 4 referrals, 1 published resource.')
+  console.log(`  Partner logins: demo.centre, demo.centre.ecoute, demo.asso, demo.asso.coord, demo.hopital, demo.entreprise, demo.tilila — password: ${PASSWORD}`)
   console.log('  Testimonies are only visible with STORIES_OPEN=1. Restart the server to reload the data.')
 }

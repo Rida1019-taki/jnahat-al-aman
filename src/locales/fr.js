@@ -49,7 +49,7 @@ export default {
   },
   footer: {
     about: 'Jnahat l-Aman est un outil d’information indépendant. Il ne remplace ni les services d’urgence, ni un avis médical, ni un avis juridique, et il n’a aucun partenariat officiel.',
-    privacy: 'Aucun compte, aucun cookie, aucune mesure d’audience sans ton accord, aucune ressource chargée depuis l’extérieur.',
+    privacy: 'Aucun compte, aucun cookie, aucune mesure d’audience sans ton accord, aucune ressource chargée depuis l’extérieur (sauf une vidéo de formation, quand tu la lances).',
     emergency: 'Danger immédiat : 19 en ville, 177 hors des villes, 112 depuis un portable.',
     credits: 'Sources et crédits',
     impact: 'Impact',

@@ -6,6 +6,7 @@ import { redact } from '../src/lib/redact.js'
 import { createHub } from './hub.js'
 import { HttpError, INVISIBLES, readJson, send } from './http.js'
 import { createImpact } from './impact.js'
+import { createPartners } from './partners.js'
 
 export { sanitizeStory } from './http.js'
 export { STORY_CHECKS as REVIEW_CHECKS } from '../src/lib/hub.js'
@@ -29,7 +30,7 @@ export function cleanHistory(messages) {
   return turns
 }
 
-export function createApi({ dataFile, adminToken, trustProxy = false, storiesOpen = false, ai = {}, fetchImpl = globalThis.fetch }) {
+export function createApi({ dataFile, adminToken, trustProxy = false, storiesOpen = false, ai = {}, fetchImpl = globalThis.fetch, partner2fa = 'required' }) {
   // Visitors are tracked only in memory, as salted hashes, and forgotten on restart.
   const salt = randomBytes(16)
   const chatsByVisitor = new Map()
@@ -42,7 +43,10 @@ export function createApi({ dataFile, adminToken, trustProxy = false, storiesOpe
     return createHash('sha256').update(salt).update(ip).digest('hex')
   }
 
-  const hub = createHub({ dataFile, adminToken, storiesOpen, visitorOf })
+  // The hub publishes partners' contributions, and partners submit through the hub: bound late.
+  let partners = null
+  const hub = createHub({ dataFile, adminToken, storiesOpen, visitorOf, orgOf: (id) => partners.orgOf(id) })
+  partners = createPartners({ dataFile, adminToken, visitorOf, hub, twoFactor: partner2fa === 'optional' ? 'optional' : 'required' })
   const base = path.basename(dataFile, '.json')
   const impact = createImpact({
     file: path.join(path.dirname(dataFile), base === 'stories' ? 'impact.json' : `${base}.impact.json`),
@@ -107,6 +111,9 @@ export function createApi({ dataFile, adminToken, trustProxy = false, storiesOpe
 
     // Anonymous, opt-in daily counters (see server/impact.js).
     if ((await impact.route(req, res, pathname)) !== false) return
+
+    // Partner portal: organisations, referrals, team (see server/partners.js).
+    if ((await partners.route(req, res, pathname, url)) !== false) return
 
     // Stories, experts, contributions, reports and moderation (see server/hub.js).
     if ((await hub.route(req, res, pathname, url)) !== false) return

@@ -4,7 +4,7 @@ import { useI18n } from '../../i18n.jsx'
 import { api } from '../../lib/api.js'
 import { CONTRIBUTION_TYPES, STORY_CATEGORIES } from '../../lib/hub.js'
 import { href } from '../../lib/router.js'
-import { ChipFilter, ContributionCard, DemoBadge, EmergencyNote, Loading, Paragraphs, ReportButton } from './shared.jsx'
+import { ChipFilter, ContributionCard, DemoBadge, EmergencyNote, Loading, Paragraphs, ReportButton, VideoPlayer } from './shared.jsx'
 import { useDate, useLoad } from './hooks.js'
 
 function Disclaimer() {
@@ -139,7 +139,8 @@ export function ContributionPage({ param }) {
         </h1>
         {c.author && (
           <p className="hub-byline">
-            {s.by} <a href={href(`expert/${c.author.ref}`)}>{c.author.displayName}</a> · {h.expertCategories[c.author.category]}
+            {s.by} {c.author.ref ? <a href={href(`expert/${c.author.ref}`)}>{c.author.displayName}</a> : <span dir="auto">{c.author.displayName}</span>} ·{' '}
+            {c.author.org ? h.orgTypes[c.author.org] : h.expertCategories[c.author.category]}
           </p>
         )}
         <p className="hint">
@@ -150,6 +151,12 @@ export function ContributionPage({ param }) {
           <p className="lede" dir="auto">
             {c.summary}
           </p>
+        )}
+        {c.video && (
+          <section className="hub-part">
+            <h2 className="risk-subtitle">{s.video}</h2>
+            <VideoPlayer id={c.video} title={c.title} />
+          </section>
         )}
         {block('urgent')}
         {block('body')}

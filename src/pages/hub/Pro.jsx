@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useI18n } from '../../i18n.jsx'
 import { api } from '../../lib/api.js'
-import { CONTRIBUTION_TYPES, EXPERT_CATEGORIES, LIMITS, RESOURCE_KINDS, STORY_CATEGORIES } from '../../lib/hub.js'
+import { CONTRIBUTION_TYPES, EXPERT_CATEGORIES, LIMITS, RESOURCE_KINDS, STORY_CATEGORIES, youtubeWatchUrl } from '../../lib/hub.js'
 import { href } from '../../lib/router.js'
 
 const TOKEN_KEY = 'jl.pro'
-const EMPTY_C = { type: 'solution', kind: '', title: '', summary: '', body: '', steps: '', audience: '', precautions: '', needs: '', urgent: '', whenProfessional: '', references: '', categories: [], storyRefs: '' }
+const EMPTY_C = { type: 'solution', kind: '', video: '', title: '', summary: '', body: '', steps: '', audience: '', precautions: '', needs: '', urgent: '', whenProfessional: '', references: '', categories: [], storyRefs: '' }
 
 /** Form state (plain text) → API payload. */
 const toPayload = (f) => ({
   ...f,
   kind: f.type === 'resource' ? f.kind : undefined,
+  video: f.type === 'video' ? f.video.trim() : undefined,
   steps: f.steps
     .split('\n')
     .map((line) => line.trim())
@@ -34,6 +35,7 @@ const toForm = (c) => ({
   ...EMPTY_C,
   ...c,
   kind: c.kind ?? '',
+  video: c.video ? youtubeWatchUrl(c.video) : '',
   steps: c.steps.map((s) => (s.title ? `${s.title} : ${s.text}` : s.text)).join('\n'),
   references: c.references.map((r) => `${r.title} | ${r.url}`).join('\n'),
   storyRefs: c.storyRefs.join(', '),
@@ -201,6 +203,11 @@ function ContributionForm({ token, editing, onDone }) {
           </Field>
         )}
       </div>
+      {f.type === 'video' && (
+        <Field label={p.fVideo} hint={p.fVideoHint}>
+          <input className="input" type="url" dir="ltr" placeholder="https://www.youtube.com/watch?v=…" value={f.video} onChange={set('video')} />
+        </Field>
+      )}
       <Field label={p.fTitle}>
         <input className="input" maxLength={LIMITS.cTitle} value={f.title} onChange={set('title')} />
       </Field>

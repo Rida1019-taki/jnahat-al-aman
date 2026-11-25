@@ -32,6 +32,7 @@ export const api = {
   contributions: (filters = {}) => request(`/api/contributions${q(filters)}`),
   contribution: (ref) => request(`/api/contributions/${id(ref)}`),
   experts: () => request('/api/experts'),
+  partnerDirectory: () => request('/api/partners/directory'),
   expert: (ref) => request(`/api/experts/${id(ref)}`),
 
   // Accounts

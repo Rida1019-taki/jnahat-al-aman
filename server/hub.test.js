@@ -188,6 +188,27 @@ test('public endpoints expose only allow-listed fields', async () => {
   }
 })
 
+test('video trainings keep only a YouTube id and need a summary', async () => {
+  const { token } = await expert()
+  const VIDEO = { ...CONTRIB, type: 'video', title: 'Formation vidéo fictive', summary: 'Résumé fictif.' }
+  for (const video of ['https://evil.example/watch?v=dQw4w9WgXcQ', 'http://youtu.be/dQw4w9WgXcQ', 'javascript:alert(1)', 'https://www.youtube.com/watch?v=short', '']) {
+    assert.equal((await call(api, 'POST', '/api/pro/contributions', { ...VIDEO, video }, token)).body.error, 'invalid_video', video)
+  }
+  assert.equal((await call(api, 'POST', '/api/pro/contributions', { ...VIDEO, summary: '', video: 'dQw4w9WgXcQ' }, token)).body.error, 'video_incomplete')
+  for (const video of ['https://youtu.be/dQw4w9WgXcQ?t=3', 'https://m.youtube.com/watch?v=dQw4w9WgXcQ&list=x', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ']) {
+    assert.equal((await call(api, 'POST', '/api/pro/contributions', { ...VIDEO, video }, token)).status, 201, video)
+  }
+  // Other types never carry a video.
+  await call(api, 'POST', '/api/pro/contributions', { ...CONTRIB, video: 'dQw4w9WgXcQ' }, token)
+  for (const c of (await call(api, 'GET', '/api/admin/contributions', null, ADMIN)).body.contributions) {
+    await call(api, 'POST', `/api/admin/contributions/${c.id}`, { action: 'approve', checks: C_CHECKS }, ADMIN)
+  }
+  const videos = (await call(api, 'GET', '/api/contributions?type=video')).body.contributions
+  assert.equal(videos.length, 3)
+  assert.ok(videos.every((c) => c.video === 'dQw4w9WgXcQ'))
+  assert.equal((await call(api, 'GET', '/api/contributions?type=plan')).body.contributions[0].video, null)
+})
+
 test('expert links must be https; scripts in text stay inert plain text', async () => {
   const { token } = await expert()
   for (const url of ['javascript:alert(1)', 'http://example.ma', 'data:text/html,x']) {
