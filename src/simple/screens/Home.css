@@ -1,0 +1,70 @@
+.s-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-gap);
+}
+
+/* Leave room for the speak button in the tile corner so labels never sit under it. */
+.s-home-grid .s-tile-main {
+  padding-block-start: 1.4rem;
+  padding-inline: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+/* Seven tiles: the last one (children line) takes the whole row, laid out sideways. */
+.s-home-grid > .s-tile:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.s-home-grid > .s-tile:last-child:nth-child(odd) .s-tile-main {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.4rem 0.9rem;
+  min-height: 5.5rem;
+  padding: 0.8rem 1rem;
+  padding-inline-end: 3.6rem;
+  text-align: start;
+}
+
+.s-home-grid > .s-tile:last-child:nth-child(odd) .s-tile-badge {
+  width: 3.2rem;
+  height: 3.2rem;
+}
+
+.s-home .s-voice-hint {
+  min-height: 4rem;
+  font-size: 1.15rem;
+}
+
+.s-home-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.4rem;
+  padding: 0 1.4rem;
+  border: 2px solid var(--rule);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink-2, var(--ink));
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.s-home-more:hover,
+.s-home-more:focus-visible {
+  border-color: var(--s-teal);
+  color: var(--ink);
+}
+
+@media (max-width: 380px) {
+  .s-home-grid .s-tile-main { min-height: 8.6rem; }
+  .s-home-grid .s-tile-label { font-size: 1.1rem; }
+  .s-home-grid .s-tile-badge {
+    width: 3.1rem;
+    height: 3.1rem;
+  }
+}

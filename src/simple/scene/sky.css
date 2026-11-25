@@ -1,0 +1,179 @@
+/* Sky layer: night → dawn journey. Registered props let gradient colours fade smoothly. */
+@property --s-top { syntax: '<color>'; inherits: false; initial-value: #0f1d44; }
+@property --s-mid { syntax: '<color>'; inherits: false; initial-value: #1c2f60; }
+@property --s-low { syntax: '<color>'; inherits: false; initial-value: #2b4176; }
+@property --s-sun { syntax: '<color>'; inherits: true; initial-value: #ffe2b8; }
+@property --s-glow { syntax: '<color>'; inherits: true; initial-value: rgba(255, 190, 140, 0.5); }
+
+.s-sky {
+  --s-ink: var(--ink-scene, #14234a);
+  --s-sz: min(72vw, 360px);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--s-top) 0%, var(--s-mid) 58%, var(--s-low) 100%);
+  transition: --s-top 1.5s ease, --s-mid 1.5s ease, --s-low 1.5s ease, --s-sun 1.5s ease, --s-glow 1.5s ease;
+}
+
+.s-sky[data-time='night'] {
+  --s-top: var(--sky-top, #0d1b40);
+  --s-mid: var(--sky-mid, #182c5e);
+  --s-low: var(--sky-low, #2a4078);
+  --s-glow: var(--sky-glow, rgba(120, 150, 220, 0.25));
+  --s-sun: #ffe2b8;
+}
+.s-sky[data-time='predawn'] {
+  --s-top: var(--sky-top, #18234f);
+  --s-mid: var(--sky-mid, #3a3f78);
+  --s-low: var(--sky-low, #7d6596);
+  --s-glow: var(--sky-glow, rgba(240, 170, 160, 0.45));
+  --s-sun: #ffcfa8;
+}
+.s-sky[data-time='dawn'] {
+  --s-top: var(--sky-top, #2d4a84);
+  --s-mid: var(--sky-mid, #8b7db0);
+  --s-low: var(--sky-low, #f0aa8c);
+  --s-glow: var(--sky-glow, rgba(255, 180, 140, 0.55));
+  --s-sun: #ffd9ae;
+}
+.s-sky[data-time='sunrise'] {
+  --s-top: var(--sky-top, #5a8ecf);
+  --s-mid: var(--sky-mid, #a9c6e6);
+  --s-low: var(--sky-low, #ffd6a6);
+  --s-glow: var(--sky-glow, rgba(255, 220, 160, 0.55));
+  --s-sun: #fff1cc;
+}
+.s-sky[data-time='golden'] {
+  --s-top: var(--sky-top, #6a8cc2);
+  --s-mid: var(--sky-mid, #f0c592);
+  --s-low: var(--sky-low, #f4a062);
+  --s-glow: var(--sky-glow, rgba(255, 175, 100, 0.55));
+  --s-sun: #ffc67e;
+}
+
+/* Stars */
+.s-sky__stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.5s ease;
+}
+.s-sky[data-time='night'] .s-sky__stars { opacity: 1; }
+.s-sky[data-time='predawn'] .s-sky__stars { opacity: 0.55; }
+
+.s-sky__star {
+  position: absolute;
+  width: calc(var(--sz) * 3);
+  height: calc(var(--sz) * 3);
+  margin: calc(var(--sz) * -1.5) 0 0 calc(var(--sz) * -1.5);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 250, 235, 0.9) 0 22%, rgba(255, 250, 235, 0.25) 40%, transparent 70%);
+  opacity: 0.6;
+}
+.s-sky__star--tw {
+  animation-name: s-sky-twinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+/* Clouds: dawn onward only */
+.s-sky__clouds {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.5s ease;
+}
+.s-sky[data-time='dawn'] .s-sky__clouds { opacity: 0.5; }
+.s-sky[data-time='sunrise'] .s-sky__clouds { opacity: 0.75; }
+.s-sky[data-time='golden'] .s-sky__clouds { opacity: 0.6; }
+
+.s-sky__cloud {
+  position: absolute;
+  width: min(60vw, 440px);
+  height: min(14vw, 90px);
+  background:
+    radial-gradient(ellipse 38% 60% at 35% 58%, rgba(255, 255, 255, 0.55), transparent 70%),
+    radial-gradient(ellipse 34% 52% at 64% 46%, rgba(255, 255, 255, 0.45), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 50% 70%, rgba(255, 255, 255, 0.35), transparent 72%);
+  animation: s-sky-drift 84s ease-in-out infinite alternate;
+}
+.s-sky__cloud--a { top: 10%; left: -14%; }
+.s-sky__cloud--b {
+  top: 58%;
+  right: -16%;
+  opacity: 0.8;
+  animation-duration: 110s;
+  animation-direction: alternate-reverse;
+}
+
+/* Sun: wrapper centre sits on the ridge line; translateY decides how risen it is */
+.s-sky__sun {
+  position: absolute;
+  left: 50%;
+  bottom: calc(17% - var(--s-sz) / 2);
+  width: var(--s-sz);
+  height: var(--s-sz);
+  margin-left: calc(var(--s-sz) / -2);
+  opacity: 0;
+  transform: translateY(40%);
+  transition: transform 1.5s ease, opacity 1.5s ease;
+}
+.s-sky[data-time='predawn'] .s-sky__sun { opacity: 0.55; transform: translateY(26%); }
+.s-sky[data-time='dawn'] .s-sky__sun { opacity: 0.9; transform: translateY(0); }
+.s-sky[data-time='sunrise'] .s-sky__sun { opacity: 1; transform: translateY(-30%); }
+.s-sky[data-time='golden'] .s-sky__sun { opacity: 0.95; transform: translateY(-14%); }
+
+.s-sky__halo,
+.s-sky__disc {
+  position: absolute;
+  border-radius: 50%;
+}
+.s-sky__halo {
+  inset: -30%;
+  background: radial-gradient(circle, var(--s-glow) 0%, transparent 62%);
+  animation: s-sky-breathe 16s ease-in-out infinite alternate;
+}
+.s-sky__disc {
+  inset: 30%;
+  background: radial-gradient(circle, var(--s-sun) 0 52%, transparent 71%);
+  opacity: 0;
+  transition: opacity 1.5s ease;
+}
+.s-sky[data-time='dawn'] .s-sky__disc,
+.s-sky[data-time='sunrise'] .s-sky__disc,
+.s-sky[data-time='golden'] .s-sky__disc { opacity: 1; }
+
+/* Atlas horizon */
+.s-sky__mountains {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 22%;
+  display: block;
+}
+.s-sky__ridge { fill: var(--s-ink); }
+.s-sky__ridge--back { opacity: 0.22; }
+.s-sky__ridge--front { opacity: 0.4; }
+
+@keyframes s-sky-twinkle {
+  from { opacity: 0.3; }
+  to { opacity: 0.85; }
+}
+@keyframes s-sky-drift {
+  from { transform: translateX(-6vw); }
+  to { transform: translateX(10vw); }
+}
+@keyframes s-sky-breathe {
+  from { opacity: 0.75; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1.04); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s-sky__star--tw,
+  .s-sky__cloud,
+  .s-sky__halo { animation: none; }
+  .s-sky__sun { transition: opacity 1.5s ease; }
+}

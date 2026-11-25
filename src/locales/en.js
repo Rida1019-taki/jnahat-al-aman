@@ -37,6 +37,7 @@ export default {
     noVoice: 'There is no voice for this language on this phone, so the reading may not sound right.',
   },
   header: {
+    simple: 'Simple mode',
     exit: 'Exit',
     exitHint: 'Opens a recipe page in place of this site, right away. Keyboard shortcut: press Esc twice.',
     switchLang: 'English',
@@ -1339,6 +1340,9 @@ export default {
       'jl.offline': 'offline mode',
       'jl.planvault': 'your encrypted safety plan',
       'jl.impact': 'your consent to anonymous statistics',
+      'jl.mode': 'your choice of the full site',
+      'jl.slang': 'the simple-mode language',
+      'jl.voice': 'voice switched on',
     },
     wipe: 'Erase this app’s local data',
     wipeConfirm: 'Confirm: erase everything, including the journal and the contacts',

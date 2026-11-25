@@ -1,0 +1,107 @@
+/* Calm place: one big kind sentence over the riad scene. Light foreground so the scene shows through. */
+
+.s-aman {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-gap);
+}
+
+.s-aman-card {
+  display: grid;
+  justify-items: center;
+  gap: 1.2rem;
+  padding: clamp(1.2rem, 5vw, 2rem) clamp(1rem, 4vw, 1.6rem);
+  border-radius: calc(var(--radius) + 10px);
+  background: var(--paper);
+  background: color-mix(in srgb, var(--paper) 80%, transparent);
+  text-align: center;
+}
+
+.s-aman-words {
+  display: grid;
+  place-items: center;
+  min-height: 7.5em;
+  margin: 0;
+  font-family: var(--sans);
+  font-size: clamp(1.45rem, 6.4vw, 1.9rem);
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--ink);
+  opacity: 1;
+  transition: opacity 0.9s ease;
+}
+
+.s-aman-words.is-out { opacity: 0; }
+
+.s-aman-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.s-aman-listen {
+  display: grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--s-lavender);
+  color: var(--paper);
+  font-size: 1.6rem;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+
+.s-aman-step {
+  display: grid;
+  place-items: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  border: 2px solid var(--s-lavender);
+  border-radius: 50%;
+  background: var(--field);
+  color: var(--s-lavender);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+/* "back" points left; in RTL the previous item is on the right, so mirror both arrows. */
+.s-aman-next .s-icon { transform: scaleX(-1); }
+[dir='rtl'] .s-aman-prev .s-icon { transform: scaleX(-1); }
+[dir='rtl'] .s-aman-next .s-icon { transform: none; }
+
+.s-aman-listen:active,
+.s-aman-step:active { transform: scale(0.97); }
+
+.s-grid.s-aman-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.s-aman-tiles .s-tile-main {
+  min-height: 8rem;
+  padding: 0.9rem 0.3rem;
+}
+
+.s-aman-tiles .s-tile-badge {
+  width: 3rem;
+  height: 3rem;
+  font-size: 1.25rem;
+}
+
+.s-aman-tiles .s-tile-label { font-size: 1.05rem; }
+
+.s-aman-tiles .s-tile-sub { font-size: 1.2rem; }
+
+.s-aman-tiles .s-tile-speak {
+  inset-block-start: 0.3rem;
+  inset-inline-end: 0.3rem;
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s-aman-words { transition: none; }
+
+  .s-aman-listen:active,
+  .s-aman-step:active { transform: none; }
+}

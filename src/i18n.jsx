@@ -27,5 +27,12 @@ export function I18nProvider({ children }) {
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
 }
 
+/** Shows children in another language without changing or saving the site language (used by simple mode). */
+export function I18nScope({ lang, children }) {
+  const parent = useContext(I18nContext)
+  const value = useMemo(() => ({ ...parent, lang, t: dictionaries[lang] }), [parent, lang])
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
+}
+
 // eslint-disable-next-line react/only-export-components
 export const useI18n = () => useContext(I18nContext)

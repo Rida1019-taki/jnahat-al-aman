@@ -37,6 +37,7 @@ export default {
     noVoice: 'Aucune voix dans cette langue sur ce téléphone : la lecture peut être approximative.',
   },
   header: {
+    simple: 'Mode simple',
     exit: 'Sortir',
     exitHint: 'Ouvre tout de suite une page de recettes à la place de ce site. Raccourci clavier : Échap deux fois.',
     switchLang: 'العربية',
@@ -1346,6 +1347,9 @@ export default {
       'jl.offline': 'le mode hors connexion',
       'jl.planvault': 'ton plan de sécurité chiffré',
       'jl.impact': 'ton accord pour les statistiques anonymes',
+      'jl.mode': 'le choix du site complet',
+      'jl.slang': 'la langue du mode simple',
+      'jl.voice': 'la voix activée',
     },
     wipe: 'Effacer les données locales de cette application',
     wipeConfirm: 'Confirmer : tout effacer, y compris le journal et les contacts',

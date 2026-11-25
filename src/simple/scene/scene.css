@@ -1,0 +1,121 @@
+/* Background scenes of simple mode: palette per time of day, shared by every layer. */
+
+.s-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  --gold: #c9a24a;
+  background: var(--sky-low);
+}
+
+/* Resting scene: every loop stops where it is (finished one-off animations are not affected). */
+.s-scene[data-rest] * {
+  animation-play-state: paused !important;
+}
+
+.s-scene[data-time='night'] {
+  --sky-top: #0f1f3a;
+  --sky-mid: #1b2f52;
+  --sky-low: #2c4466;
+  --sky-glow: #8ea3cc;
+  --ink-scene: #cfd9ee;
+}
+
+.s-scene[data-time='predawn'] {
+  --sky-top: #1d2b4f;
+  --sky-mid: #4a4f7a;
+  --sky-low: #a9849a;
+  --sky-glow: #f2b8a0;
+  --ink-scene: #e8e0f0;
+}
+
+.s-scene[data-time='dawn'] {
+  --sky-top: #7b9ac6;
+  --sky-mid: #cdbfdc;
+  --sky-low: #f6d5b6;
+  --sky-glow: #ffd9a8;
+  --ink-scene: #3a4560;
+}
+
+.s-scene[data-time='sunrise'] {
+  --sky-top: #9cc2e4;
+  --sky-mid: #dde9f2;
+  --sky-low: #fbe6c8;
+  --sky-glow: #ffe2a6;
+  --ink-scene: #2f4a5a;
+}
+
+.s-scene[data-time='golden'] {
+  --sky-top: #e6b88e;
+  --sky-mid: #f2d4aa;
+  --sky-low: #f7e7cb;
+  --sky-glow: #ffd08a;
+  --ink-scene: #5a3e2b;
+  --gold: #b88a2e;
+}
+
+/* Content sits above the scene. Text drawn straight on the sky gets a soft paper backing. */
+.s-app.s-has-scene {
+  position: relative;
+  background: transparent;
+}
+
+.s-has-scene > .s-bar,
+.s-has-scene > .s-body {
+  position: relative;
+  z-index: 1;
+}
+
+.s-has-scene .s-bar {
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--rule) 60%, transparent);
+}
+
+.s-has-scene .s-title,
+.s-has-scene .s-note,
+.s-has-scene .s-page,
+.s-has-scene .s-danger-question,
+.s-has-scene .s-help-cities-title,
+.s-has-scene .s-danger-result-text {
+  border-radius: calc(var(--radius) + 4px);
+  background: color-mix(in srgb, var(--paper) 84%, transparent);
+}
+
+.s-has-scene .s-danger-question,
+.s-has-scene .s-help-cities-title,
+.s-has-scene .s-danger-result-text {
+  padding: 0.6rem 0.8rem;
+}
+
+/* Words drawn straight on a dark sky (night, before dawn) are light. */
+.s-has-scene:is([data-sky='night'], [data-sky='predawn']) .s-breathe-word,
+.s-has-scene:is([data-sky='night'], [data-sky='predawn']) .s-breathe-count {
+  color: #f6f1ff;
+  text-shadow: 0 1px 6px rgb(15 31 58 / 0.6);
+}
+
+.s-has-scene .s-title {
+  padding: 0.5rem 0.7rem;
+}
+
+.s-has-scene .s-note {
+  padding: 0.6rem 0.8rem;
+}
+
+.s-has-scene .s-page {
+  padding: 0.4rem;
+}
+
+@supports not (background: color-mix(in srgb, red 50%, transparent)) {
+  .s-has-scene .s-bar,
+  .s-has-scene .s-title,
+  .s-has-scene .s-note,
+  .s-has-scene .s-page,
+  .s-has-scene .s-danger-question,
+  .s-has-scene .s-help-cities-title,
+  .s-has-scene .s-danger-result-text {
+    background: var(--paper);
+  }
+}

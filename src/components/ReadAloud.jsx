@@ -1,8 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useI18n } from '../i18n.jsx'
 import { speechLang } from '../lib/locale.js'
+import { inApp, post, setSpeechEndHandler } from '../lib/native.js'
 
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined
+
+function cancel() {
+  if (inApp()) {
+    setSpeechEndHandler(undefined)
+    post({ type: 'stop' })
+  } else synth?.cancel()
+}
 
 function pickVoice(lang) {
   const voices = synth.getVoices()
@@ -40,21 +48,28 @@ export default function ReadAloud() {
   const [state, setState] = useState('idle')
   const [noVoice, setNoVoice] = useState(false)
 
-  useEffect(() => () => synth?.cancel(), [])
+  useEffect(() => () => cancel(), [])
 
-  if (!synth || typeof window.SpeechSynthesisUtterance === 'undefined') return null
+  // The Android app's WebView has no speech engine: the app speaks for it (lib/native.js).
+  if (!inApp() && (!synth || typeof window.SpeechSynthesisUtterance === 'undefined')) return null
 
   const stop = () => {
-    synth.cancel()
+    cancel()
     setState('idle')
   }
 
   const start = () => {
-    synth.cancel()
-    const voice = pickVoice(lang)
-    setNoVoice(!voice)
+    cancel()
     const chunks = readableChunks()
     if (chunks.length === 0) return
+    if (inApp()) {
+      setSpeechEndHandler(() => setState('idle'))
+      chunks.forEach((text, i) => post({ type: 'speak', text, lang: speechLang[lang], queue: i > 0 }))
+      setState('speaking')
+      return
+    }
+    const voice = pickVoice(lang)
+    setNoVoice(!voice)
     chunks.forEach((text, i) => {
       const u = new SpeechSynthesisUtterance(text)
       u.lang = voice?.lang ?? speechLang[lang]

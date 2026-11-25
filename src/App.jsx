@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Mark from './components/Mark.jsx'
 import { VERIFIED_ON } from './data/credits.js'
 import { useI18n } from './i18n.jsx'
 import { watchForUpdate } from './lib/device.js'
+import { quickExit } from './lib/exit.js'
 import { AWARENESS_ROUTES, track } from './lib/impact.js'
 import { LANGS, dateLocale } from './lib/locale.js'
-import { href, useRoute } from './lib/router.js'
+import { onNativeBack } from './lib/native.js'
+import { href, navigate, useRoute } from './lib/router.js'
 import { groups, navKey, primary } from './lib/sections.js'
 import AfterAssault from './pages/AfterAssault.jsx'
 import Alert from './pages/Alert.jsx'
@@ -36,6 +38,7 @@ import Share from './pages/hub/Share.jsx'
 import { ContributionPage, ExpertPage, Solutions } from './pages/hub/Solutions.jsx'
 import { Stories, StoryPage } from './pages/hub/Stories.jsx'
 import Trainings from './pages/hub/Trainings.jsx'
+import SimpleApp from './simple/SimpleApp.jsx'
 
 const pages = {
   '': Home,
@@ -74,23 +77,16 @@ const pages = {
 
 const PARAM_ROUTES = ['histoire', 'solution', 'expert']
 
-// A neutral page hosted by this site, so leaving never depends on a third party.
-const EXIT_URL = '/neutre.html'
-const LANG_LABELS = { fr: 'FR', ar: 'عربي', en: 'EN' }
+// Simple-mode screens and the full-site page that covers the same need.
+const SIMPLE_TO_FULL = { khatar: 'danger', qrib: 'aide', tnffes: 'respirer' }
 
-function quickExit() {
-  try {
-    window.speechSynthesis?.cancel()
-    sessionStorage.clear()
-  } catch {
-    // Storage can be blocked; leaving matters more.
-  }
-  window.location.replace(EXIT_URL)
-}
+const LANG_LABELS = { fr: 'FR', ar: 'عربي', en: 'EN' }
 
 export default function App() {
   const { t, lang, setLang } = useI18n()
   const route = useRoute()
+  // Simple mode (big pictures, voice) is the default; the full site is one tap away. Only "full" is stored.
+  const [mode, setMode] = useState(() => (localStorage.getItem('jl.mode') === 'full' ? 'full' : 'simple'))
   const [discreet, setDiscreet] = useState(() => localStorage.getItem('jl.discreet') === '1')
   const [night, setNight] = useState(() => {
     const saved = localStorage.getItem('jl.night')
@@ -99,11 +95,34 @@ export default function App() {
   // "histoire/<ref>" style routes: the part after the slash is passed as a parameter.
   const [base, param = ''] = route.split('/')
   const valid = PARAM_ROUTES.includes(base) ? /^[\w-]{6,20}$/.test(param) && route.split('/').length === 2 : !route.includes('/')
-  const Page = valid && Object.hasOwn(pages, base) ? pages[base] : NotFound
+  const pageKey = mode === 'full' && Object.hasOwn(SIMPLE_TO_FULL, base) ? SIMPLE_TO_FULL[base] : base
+  const Page = valid && Object.hasOwn(pages, pageKey) ? pages[pageKey] : NotFound
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuRoute, setMenuRoute] = useState(route)
   const [online, setOnline] = useState(() => navigator.onLine !== false)
   const [applyUpdate, setApplyUpdate] = useState(null)
+
+  const openFull = useCallback(() => {
+    localStorage.setItem('jl.mode', 'full')
+    setMode('full')
+    if (Object.hasOwn(SIMPLE_TO_FULL, route)) navigate(SIMPLE_TO_FULL[route])
+  }, [route])
+
+  const openSimple = () => {
+    localStorage.removeItem('jl.mode')
+    setMode('simple')
+    navigate('')
+  }
+
+  // Android app Back button: back to the home page, then leave the app.
+  useEffect(() => {
+    if (mode !== 'full') return
+    return onNativeBack(() => {
+      if (route === '') return false
+      navigate('')
+      return true
+    })
+  }, [mode, route])
 
   // Close the full-site menu whenever the page changes.
   if (menuRoute !== route) {
@@ -169,6 +188,8 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  if (mode === 'simple') return <SimpleApp route={route} fullPage={<Page param={param} />} onFull={openFull} />
+
   return (
     <div className="shell">
       <a className="skip" href="#main">
@@ -191,6 +212,9 @@ export default function App() {
         </a>
 
         <div className="tools">
+          <button type="button" className="tool" onClick={openSimple}>
+            <span className="tool-text">{t.header.simple}</span>
+          </button>
           <div className="lang-switch" role="group" aria-label={t.header.language}>
             {LANGS.map((code) => (
               <button key={code} type="button" lang={code} aria-pressed={lang === code} onClick={() => setLang(code)}>

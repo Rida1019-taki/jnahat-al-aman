@@ -6,6 +6,11 @@ import { expect, test } from '@playwright/test'
 const require = createRequire(import.meta.url)
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 
+// These tests cover the full site; simple mode (the default) is covered by simple.spec.js.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('jl.mode', 'full'))
+})
+
 const ROUTES = [
   '', 'commencer', 'urgences', 'parler', 'comprendre', 'danger', 'droits', 'plan', 'contacts', 'alerter', 'journal',
   'numerique', 'formations', 'demarches', 'traces', 'aide', 'sante', 'apres', 'mineures', 'proche', 'respirer', 'temoignages', 'sources',
@@ -66,7 +71,7 @@ test('the guided journey offers four entries, goes back, and shows numbers at on
   await page.getByRole('button', { name: /Je suis en danger maintenant/ }).click()
   await expect(page.locator('.journey-result a[href="tel:19"]')).toBeVisible()
   await expect(page.locator('.journey-result a[href="tel:177"]')).toBeVisible()
-  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('jl.')))).toEqual([])
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('jl.') && k !== 'jl.mode'))).toEqual([])
 })
 
 test('every emergency number can be called and shows its purpose, scope and source', async ({ page }) => {
@@ -104,7 +109,7 @@ test('quick exit opens the local neutral page and Back does not return to the pa
 
 test('plan, checklist and contacts stay in memory until the user opts in, then can be wiped', async ({ page }) => {
   await setLang(page, 'fr')
-  const keys = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('jl.')).sort())
+  const keys = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('jl.') && k !== 'jl.mode').sort())
 
   await page.goto('/#/demarches')
   await page.locator('.step-item .check').first().click()

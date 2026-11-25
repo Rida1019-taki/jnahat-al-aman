@@ -6,6 +6,11 @@ The home page is organised in four steps, each directly reachable without answer
 
 ## Features
 
+### Simple mode (default)
+For women who cannot read, or are too stressed to read. The app opens on big coloured pictures with one or two words each, in Darija (default), Arabic, French or Tamazight (Tifinagh, shown only, not spoken). Choices: call the police (19), the 8350 line or the children's line (2511), find help near me (`#/qrib`), a one-question-per-screen danger test (`#/khatar`), the private chat, and breathing (`#/tnffes`). A speaker button reads each item aloud. The voice can also speak each screen automatically, but only once she switches it on. Answers and position are never stored. A red "leave fast" button is always visible. "Voir tout le site" opens the full site, and the full site has a "Mode simple" button to come back (`src/simple/`).
+
+Each screen has a calm animated background (`src/simple/scene/`, decorative only). One visual story runs through it: a sky going from night to dawn (the danger test is a quiet night, help comes with the dawn), feathers and distant birds (the app's "wings"), a Moroccan riad courtyard with an arch, zellige and a fountain (a calm place), and kintsugi gold seams (what was hurt can be repaired). It avoids anything frightening: no faces, figures, sharp shards or fast movement. Only transform and opacity are animated, and everything stays still with reduced motion. After 40 s each scene stops moving, so the phone stops redrawing and saves battery. The **calm place** screen (`#/aman`) shows short supportive sentences one at a time and reads them aloud when the voice is on. It never promises she is safe.
+
 ### Finding the way
 - **Par où commencer** (`#/commencer`): a four-entry guided journey (danger / understand / rights / help) with sub-questions, a Back button and a "start again" button. It leads to a path of existing pages. Choosing "danger" shows the emergency numbers immediately. Choices stay in memory only (`src/data/journey.js`).
 - **Numéros d’urgence** (`#/urgences`): 19, 177, 112, 15, 141, 8350 and 2511. Each one shows what it is for, where it works, its hours (only when a source states them, with the source quality) and a link to its source. All numbers are click-to-call. The app never contacts emergency services itself.
