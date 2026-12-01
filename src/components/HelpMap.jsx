@@ -20,33 +20,35 @@ export default function HelpMap({ regions, counts, names, selected, onSelect, or
   const me = origin ? project(origin, NORTH_VIEW) : null
   return (
     <figure className="help-map">
-      <div className="help-map-canvas" dir="ltr">
-        <svg viewBox={viewBox(NORTH_VIEW)} aria-hidden="true" focusable="false">
-          <path d={MOROCCO_PATH} className="help-map-land" />
-        </svg>
-        <svg className="help-map-inset" viewBox={viewBox(FULL_VIEW)} aria-hidden="true" focusable="false">
-          <path d={MOROCCO_PATH} className="help-map-land" />
-          <rect className="help-map-zoom" x={NORTH_VIEW.x} y={NORTH_VIEW.y} width={NORTH_VIEW.w} height={NORTH_VIEW.h} />
-        </svg>
-        {Object.entries(regions).map(([id, coords]) => {
-          const p = project(coords, NORTH_VIEW)
-          if (!p || !counts[id]) return null
-          return (
-            <button
-              key={id}
-              type="button"
-              className="help-map-pin"
-              style={{ left: `${p.x}%`, top: `${p.y}%` }}
-              aria-pressed={selected === id}
-              onClick={() => onSelect(selected === id ? '' : id)}
-            >
-              <span>{counts[id]}</span>
-              <span className={`help-map-name help-map-name-${LABEL_SIDE[id] ?? 'right'}`}>{names[id]}</span>
-              <span className="visually-hidden">{labels.pinMore(counts[id])}</span>
-            </button>
-          )
-        })}
-        {me && <span className="help-map-me" style={{ left: `${me.x}%`, top: `${me.y}%` }} role="img" aria-label={labels.you} />}
+      <div className="help-map-frame" dir="ltr">
+        <div className="help-map-canvas">
+          <svg viewBox={viewBox(NORTH_VIEW)} aria-hidden="true" focusable="false">
+            <path d={MOROCCO_PATH} className="help-map-land" />
+          </svg>
+          <svg className="help-map-inset" viewBox={viewBox(FULL_VIEW)} aria-hidden="true" focusable="false">
+            <path d={MOROCCO_PATH} className="help-map-land" />
+            <rect className="help-map-zoom" x={NORTH_VIEW.x} y={NORTH_VIEW.y} width={NORTH_VIEW.w} height={NORTH_VIEW.h} />
+          </svg>
+          {Object.entries(regions).map(([id, coords]) => {
+            const p = project(coords, NORTH_VIEW)
+            if (!p || !counts[id]) return null
+            return (
+              <button
+                key={id}
+                type="button"
+                className="help-map-pin"
+                style={{ left: `${p.x}%`, top: `${p.y}%` }}
+                aria-pressed={selected === id}
+                onClick={() => onSelect(selected === id ? '' : id)}
+              >
+                <span>{counts[id]}</span>
+                <span className={`help-map-name help-map-name-${LABEL_SIDE[id] ?? 'right'}`}>{names[id]}</span>
+                <span className="visually-hidden">{labels.pinMore(counts[id])}</span>
+              </button>
+            )
+          })}
+          {me && <span className="help-map-me" style={{ left: `${me.x}%`, top: `${me.y}%` }} role="img" aria-label={labels.you} />}
+        </div>
       </div>
       <figcaption className="hint">{labels.note}</figcaption>
     </figure>

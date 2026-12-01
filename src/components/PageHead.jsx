@@ -3,11 +3,12 @@ import Photo from './Photo.jsx'
 import ReadAloud from './ReadAloud.jsx'
 
 /** Page header. Pages can show a photo (arch frame) or one of the line illustrations. */
-export default function PageHead({ eyebrow, title, lede, photo, illustration, compact = false }) {
+export default function PageHead({ eyebrow, title, lede, photo, illustration, compact = false, children }) {
   const text = (
     <>
       <p className="eyebrow">{eyebrow}</p>
       <h1 className="page-title">{title}</h1>
+      {children}
       {lede && <p className="lede">{lede}</p>}
       <ReadAloud />
     </>

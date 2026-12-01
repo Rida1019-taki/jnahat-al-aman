@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import HotlineList from '../components/HotlineList.jsx'
 import Illustration from '../components/Illustration.jsx'
 import Photo from '../components/Photo.jsx'
+import threshold from '../assets/threshold.svg'
 import { organizations, regions } from '../data/resources.js'
 import { useI18n } from '../i18n.jsx'
 import { api } from '../lib/api.js'
@@ -55,26 +56,25 @@ export default function Home() {
 
   return (
     <div className="page home">
-      <section className="hero hero-flight">
-        <Photo id="birds" className="hero-bg" sizes="100vw" priority />
+      <section className="hero threshold">
         <div className="hero-text">
           <p className="eyebrow">{h.eyebrow}</p>
-          <h1 className="hero-title">
-            {h.titleA} <em>{h.titleB}</em>
-          </h1>
+          <h1 className="hero-title">{h.titleA} <em>{h.titleB}</em></h1>
           <p className="lede">{h.lede}</p>
           <div className="hero-actions">
             <a className="button button-primary" href={href('aide')}>
               {h.ctaHelp}
             </a>
-            <a className="button button-light" href={href('droits')}>
+            <a className="button" href={href('droits')}>
               {h.ctaRights}
             </a>
           </div>
+          <p className="hero-privacy">{h.privacyNote} <a href={href('traces')}>{h.privacyLink}</a></p>
           <a className="hero-start" href={href('commencer')}>
             {h.startCta} <span className="arrow" aria-hidden="true">→</span>
           </a>
         </div>
+        <img className="threshold-art" src={threshold} width="480" height="360" alt="" />
       </section>
 
       <aside className="callout callout-band" aria-labelledby="callout-label">
@@ -102,14 +102,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* From pain to hope: four photographs read as one story. */}
-      <section className="passage" aria-labelledby="passage-title">
-        <div className="passage-head">
-          <p className="feature-kicker">{h.passage.kicker}</p>
-          <h2 className="feature-title" id="passage-title">
-            {h.passage.title}
-          </h2>
-        </div>
+      <details className="passage">
+        <summary className="passage-title">{h.passage.title}</summary>
         <ol className="passage-steps">
           {h.passage.steps.map((step, i) => (
             <li key={step.photo} className={`passage-step passage-step-${i + 1}`}>
@@ -124,7 +118,7 @@ export default function Home() {
             </li>
           ))}
         </ol>
-      </section>
+      </details>
 
       {/* 1. Understanding violence: illustration beside text, forms as quiet tags. */}
       <section className="feature feature-understand" aria-labelledby="f-understand">
@@ -171,7 +165,7 @@ export default function Home() {
           </h2>
           <p>{f.plan.body}</p>
         </div>
-        <ol className="feature-plan-steps">
+        <ul className="feature-plan-steps">
           {f.plan.steps.map((step, i) => (
             <li key={step.title}>
               <span className="feature-plan-n" dir="ltr">
@@ -181,7 +175,7 @@ export default function Home() {
               <span>{step.body}</span>
             </li>
           ))}
-        </ol>
+        </ul>
         <a className="button button-light" href={href('plan')}>
           {f.plan.cta}
         </a>

@@ -12,6 +12,7 @@ function jnahatApi(env) {
     adminToken: env.ADMIN_TOKEN,
     storiesOpen: env.STORIES_OPEN === '1',
     ai: { apiKey: env.AI_API_KEY, baseUrl: env.AI_BASE_URL, model: env.AI_MODEL },
+    messagesKey: env.MESSAGES_KEY,
     // Local development: 2FA can be skipped to try the partner portal quickly (PARTNER_2FA=required to test it).
     partner2fa: env.PARTNER_2FA || 'optional',
   })

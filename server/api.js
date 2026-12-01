@@ -6,6 +6,7 @@ import { redact } from '../src/lib/redact.js'
 import { createHub } from './hub.js'
 import { HttpError, INVISIBLES, readJson, send } from './http.js'
 import { createImpact } from './impact.js'
+import { createMessages } from './messages.js'
 import { createPartners } from './partners.js'
 
 export { sanitizeStory } from './http.js'
@@ -30,7 +31,7 @@ export function cleanHistory(messages) {
   return turns
 }
 
-export function createApi({ dataFile, adminToken, trustProxy = false, storiesOpen = false, ai = {}, fetchImpl = globalThis.fetch, partner2fa = 'required' }) {
+export function createApi({ dataFile, adminToken, trustProxy = false, storiesOpen = false, ai = {}, fetchImpl = globalThis.fetch, partner2fa = 'required', messagesKey = '' }) {
   // Visitors are tracked only in memory, as salted hashes, and forgotten on restart.
   const salt = randomBytes(16)
   const chatsByVisitor = new Map()
@@ -44,9 +45,17 @@ export function createApi({ dataFile, adminToken, trustProxy = false, storiesOpe
   }
 
   // The hub publishes partners' contributions, and partners submit through the hub: bound late.
+  // Messages go to organisations or experts, whose inboxes live in partners and the hub: bound late too.
   let partners = null
-  const hub = createHub({ dataFile, adminToken, storiesOpen, visitorOf, orgOf: (id) => partners.orgOf(id) })
-  partners = createPartners({ dataFile, adminToken, visitorOf, hub, twoFactor: partner2fa === 'optional' ? 'optional' : 'required' })
+  let hub = null
+  const messages = createMessages({
+    dataFile,
+    key: messagesKey,
+    visitorOf,
+    recipients: async () => [...(await partners.messageRecipients()), ...(await hub.messageRecipients())],
+  })
+  hub = createHub({ dataFile, adminToken, storiesOpen, visitorOf, orgOf: (id) => partners.orgOf(id), messages })
+  partners = createPartners({ dataFile, adminToken, visitorOf, hub, messages, twoFactor: partner2fa === 'optional' ? 'optional' : 'required' })
   const base = path.basename(dataFile, '.json')
   const impact = createImpact({
     file: path.join(path.dirname(dataFile), base === 'stories' ? 'impact.json' : `${base}.impact.json`),
@@ -111,6 +120,9 @@ export function createApi({ dataFile, adminToken, trustProxy = false, storiesOpe
 
     // Anonymous, opt-in daily counters (see server/impact.js).
     if ((await impact.route(req, res, pathname)) !== false) return
+
+    // Private messages: her side (see server/messages.js). Inboxes are under partners and the hub.
+    if ((await messages.route(req, res, pathname)) !== false) return
 
     // Partner portal: organisations, referrals, team (see server/partners.js).
     if ((await partners.route(req, res, pathname, url)) !== false) return

@@ -400,7 +400,7 @@ function Audit({ token, fail }) {
     api.audit(token).then((d) => setEvents(d.events), fail)
   }, [token, fail])
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" role="region" aria-label={t.hub.mod.title} tabIndex={0}>
       <table>
         <thead>
           <tr>
@@ -571,7 +571,7 @@ export default function Moderation() {
   const tabs = ['stories', 'contributions', 'experts', 'reports', ...(session?.role === 'admin' ? ['accounts', 'audit'] : [])]
 
   return (
-    <div className="page">
+    <div className="page desk-page">
       <header className="page-head">
         <h1 className="page-title">{m.title}</h1>
         <p className="lede">{m.lede}</p>

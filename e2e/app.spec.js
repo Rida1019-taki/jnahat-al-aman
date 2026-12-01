@@ -6,14 +6,9 @@ import { expect, test } from '@playwright/test'
 const require = createRequire(import.meta.url)
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 
-// These tests cover the full site; simple mode (the default) is covered by simple.spec.js.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('jl.mode', 'full'))
-})
-
 const ROUTES = [
   '', 'commencer', 'urgences', 'parler', 'comprendre', 'danger', 'droits', 'plan', 'contacts', 'alerter', 'journal',
-  'numerique', 'formations', 'demarches', 'traces', 'aide', 'sante', 'apres', 'mineures', 'proche', 'respirer', 'temoignages', 'sources',
+  'numerique', 'formations', 'demarches', 'traces', 'aide', 'ecrire', 'sante', 'apres', 'mineures', 'proche', 'respirer', 'temoignages', 'sources',
   'histoires', 'partager', 'solutions', 'espace-pro', 'moderation',
 ]
 
@@ -38,23 +33,59 @@ async function setLang(page, lang) {
   await page.reload()
 }
 
-for (const lang of ['fr', 'ar', 'en']) {
+for (const lang of ['fr', 'ar', 'fusha', 'en']) {
   test(`every page renders in ${lang}, with the right direction and no external request`, async ({ page }) => {
     const problems = guard(page)
     await setLang(page, lang)
     for (const route of ROUTES) {
       await page.goto(`/#/${route}`)
       await expect(page.locator('main h1')).toBeVisible()
-      await expect(page.locator('html')).toHaveAttribute('lang', lang)
-      await expect(page.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr')
+      await expect(page.locator('html')).toHaveAttribute('lang', lang === 'fusha' ? 'ar' : lang)
+      await expect(page.locator('html')).toHaveAttribute('dir', ['ar', 'fusha'].includes(lang) ? 'rtl' : 'ltr')
       await expect(page.locator('button.exit')).toBeInViewport()
       // No horizontal scrolling, on desktop or phone.
-      const overflow = await page.evaluate(() => document.scrollingElement.scrollWidth - window.innerWidth)
+      const overflow = await page.evaluate(() => document.scrollingElement.scrollWidth - document.documentElement.clientWidth)
       expect(overflow, `horizontal overflow on #/${route}`).toBeLessThanOrEqual(1)
     }
     expect(problems).toEqual([])
   })
 }
+
+test('new and returning visitors get the full home page without a simple-mode switch', async ({ page }) => {
+  const keys = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('jl.')).sort())
+  const home = page.locator('main .home h1')
+  const modeSwitch = page.getByRole('button', { name: /^(Mode simple|الواجهة السهلة)$/ })
+  await page.goto('/')
+  await expect(home).toBeVisible()
+  await expect(modeSwitch).toHaveCount(0)
+  expect(await keys()).toEqual([])
+
+  await page.evaluate(() => {
+    localStorage.setItem('jl.mode', 'simple')
+    localStorage.setItem('jl.slang', 'dar')
+    localStorage.setItem('jl.voice', '1')
+    localStorage.setItem('jl.lang', 'ar')
+  })
+  await page.reload()
+  await expect(home).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
+  await expect(modeSwitch).toHaveCount(0)
+  await expect(page.locator('button.exit')).toBeVisible()
+  expect(await keys()).toEqual(['jl.lang'])
+})
+
+test('old simple-mode bookmarks open the corresponding full-site tools', async ({ page }) => {
+  for (const [route, heading] of [
+    ['aman', 'Une minute pour toi'],
+    ['qrib', 'Quelqu’un peut t’écouter'],
+    ['khatar', 'Est-ce que je suis en danger ?'],
+    ['tnffes', 'Une minute pour toi'],
+  ]) {
+    await page.goto(`/#/${route}`)
+    await expect(page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible()
+    await expect(page.locator('button.exit')).toBeVisible()
+  }
+})
 
 test('the guided journey offers four entries, goes back, and shows numbers at once for danger', async ({ page }) => {
   await setLang(page, 'fr')
@@ -71,7 +102,7 @@ test('the guided journey offers four entries, goes back, and shows numbers at on
   await page.getByRole('button', { name: /Je suis en danger maintenant/ }).click()
   await expect(page.locator('.journey-result a[href="tel:19"]')).toBeVisible()
   await expect(page.locator('.journey-result a[href="tel:177"]')).toBeVisible()
-  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('jl.') && k !== 'jl.mode'))).toEqual([])
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('jl.')))).toEqual([])
 })
 
 test('every emergency number can be called and shows its purpose, scope and source', async ({ page }) => {
@@ -83,6 +114,29 @@ test('every emergency number can be called and shows its purpose, scope and sour
     await expect(card.locator('.number-meta')).toContainText('Où ça marche')
     await expect(card.locator('.number-meta a')).toHaveAttribute('href', /^https:\/\//)
   }
+})
+
+test('urgent actions are visible before any questions, including in narrow night-mode RTL', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.locator('.language-picker').selectOption('fusha')
+  await expect(page.locator('.threshold h1')).toContainText('مساحة لكِ')
+  const urgent = page.locator('.nav-urgent')
+  await expect(urgent).toBeInViewport()
+  await urgent.click()
+  for (const route of ['urgences', 'danger']) {
+    if (route === 'danger') await page.goto('/#/danger')
+    for (const number of ['19', '177']) {
+      const link = page.locator(`.urgent-links a[href="tel:${number}"]`)
+      await expect(link).toBeInViewport({ ratio: 1 })
+      expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44)
+    }
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
+    await expect(page.locator('.home-return')).toHaveAttribute('href', '#/')
+  }
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+  expect(await page.evaluate(() => document.scrollingElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
 })
 
 test('quick exit opens the local neutral page and Back does not return to the pages read', async ({ page, isMobile }) => {
@@ -109,7 +163,7 @@ test('quick exit opens the local neutral page and Back does not return to the pa
 
 test('plan, checklist and contacts stay in memory until the user opts in, then can be wiped', async ({ page }) => {
   await setLang(page, 'fr')
-  const keys = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('jl.') && k !== 'jl.mode').sort())
+  const keys = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('jl.')).sort())
 
   await page.goto('/#/demarches')
   await page.locator('.step-item .check').first().click()
@@ -184,12 +238,14 @@ test('private chat never calls the network; AI mode needs consent and masks pers
   await expect(page.locator('.bubble-bot.is-urgent a[href="tel:19"]')).toBeVisible()
   expect(sent).toEqual([])
 
-  await page.getByRole('button', { name: /IA \(plus de conversation\)/ }).click()
+  await expect(page.locator('.bubble-bot.is-urgent .speaker-label')).toHaveText('Programme sur ce téléphone')
+  await page.getByRole('button', { name: 'Service d’IA extérieur' }).click()
   await expect(page.getByRole('alertdialog')).toBeVisible()
   await page.getByRole('button', { name: 'J’ai compris, activer' }).click()
   await input.fill('Mon numéro est 0612345678, mon mail test@example.ma, je suis à 34.02000, -6.84000')
   await input.press('Enter')
   await expect(page.getByText('Réponse synthétique.')).toBeVisible()
+  await expect(page.locator('.bubble-bot').last().locator('.speaker-label')).toHaveText('Service d’IA extérieur')
   const body = JSON.stringify(sent.at(-1))
   for (const leak of ['0612345678', 'test@example.ma', '34.02000']) expect(body).not.toContain(leak)
 

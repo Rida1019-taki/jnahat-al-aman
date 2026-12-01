@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
 
-// Only "#/..." hashes are routes, so in-page anchors such as "#main" keep working.
-const read = () => (window.location.hash.startsWith('#/') ? window.location.hash.slice(2).split('?')[0] : null)
+// Bookmarks from the former simple mode open the corresponding full-site page.
+const legacyRoutes = { khatar: 'danger', qrib: 'aide', tnffes: 'respirer', aman: 'respirer' }
+
+const read = () => {
+  const { hash } = window.location
+  if (!hash.startsWith('#/')) return null
+  const route = hash.slice(2).split('?')[0]
+  return Object.hasOwn(legacyRoutes, route) ? legacyRoutes[route] : route
+}
 
 /**
  * In-app links replace the current history entry instead of adding one. The whole visit

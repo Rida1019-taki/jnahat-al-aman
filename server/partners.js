@@ -18,6 +18,7 @@ import {
 import { redact } from '../src/lib/redact.js'
 import { HttpError, cleanText, createLimiter, createStore, readJson, send } from './http.js'
 import { checkPassword, hashPassword } from './hub.js'
+import { MESSAGE_BODY_LIMIT } from './messages.js'
 import { newSecret, otpauthUri, verifyTotp } from './totp.js'
 
 const MINUTE = 60 * 1000
@@ -102,7 +103,7 @@ const publicUser = (u) => ({
   lastLoginAt: u.lastLoginAt ?? null,
 })
 
-export function createPartners({ dataFile, adminToken, visitorOf, hub, twoFactor = 'required' }) {
+export function createPartners({ dataFile, adminToken, visitorOf, hub, messages, twoFactor = 'required' }) {
   const dir = path.dirname(dataFile)
   const base = path.basename(dataFile, '.json')
   const sibling = (name) => path.join(dir, base === 'stories' ? `${name}.json` : `${base}.${name}.json`)
@@ -255,6 +256,7 @@ export function createPartners({ dataFile, adminToken, visitorOf, hub, twoFactor
       draft: o.draft,
       message: o.message ?? '',
       availability: o.availability ? { ...o.availability, stale: isStale(o.availability) } : null,
+      messaging: Boolean(o.messaging),
       caps: CAPABILITIES[o.type],
       ...(o.demo ? { demo: true } : {}),
     }
@@ -502,7 +504,9 @@ export function createPartners({ dataFile, adminToken, visitorOf, hub, twoFactor
       }
 
       if (pathname === '/api/partners/admin/audit' && method === 'GET') {
-        return send(res, 200, { entries: (await audit.all()).slice(-300).reverse() })
+        // Replies to women's messages stay in each organisation's own log: the platform sees nothing of them.
+        const entries = (await audit.all()).filter((a) => !a.action.startsWith('message_'))
+        return send(res, 200, { entries: entries.slice(-300).reverse() })
       }
       throw new HttpError(404, 'not_found')
     }
@@ -756,6 +760,33 @@ export function createPartners({ dataFile, adminToken, visitorOf, hub, twoFactor
       return send(res, 200, result)
     }
 
+    // ----- Messages from women (server/messages.js) -----
+    // Any member of a verified organisation can answer; owners and managers decide whether it receives new ones.
+    if (pathname === '/api/partners/messages' && method === 'GET') {
+      const actor = await requireUser(req, { cap: 'messages' })
+      return send(res, 200, { enabled: Boolean(actor.org.messaging), conversations: await messages.inbox({ kind: 'org', id: actor.org.id }) })
+    }
+
+    if (pathname === '/api/partners/messaging' && method === 'PUT') {
+      const actor = await requireUser(req, { cap: 'messages', roles: ['owner', 'manager'] })
+      messages.ensureOpen()
+      actor.org.messaging = (await readJson(req)).enabled === true
+      await orgs.save()
+      await record(actor, actor.org.messaging ? 'messaging_on' : 'messaging_off', actor.org.ref)
+      return send(res, 200, { enabled: actor.org.messaging })
+    }
+
+    if ((m = pathname.match(/^\/api\/partners\/messages\/([\w-]+)$/)) && ['GET', 'POST'].includes(method)) {
+      const actor = await requireUser(req, { cap: 'messages' })
+      const owner = { kind: 'org', id: actor.org.id }
+      if (method === 'GET') return send(res, 200, { conversation: await messages.read(owner, m[1]) })
+      const body = await readJson(req, MESSAGE_BODY_LIMIT)
+      const conversation = await messages.act(owner, m[1], body, actor.user.displayName)
+      // The case reference only, never the text.
+      await record(actor, `message_${body.action}`, conversation.ref)
+      return send(res, 200, { conversation })
+    }
+
     // ----- Statistics and activity log -----
     if (pathname === '/api/partners/stats' && method === 'GET') {
       const actor = await requireUser(req)
@@ -776,5 +807,12 @@ export function createPartners({ dataFile, adminToken, visitorOf, hub, twoFactor
     return o ? { name: o.profile.name, type: o.type, active: o.status === 'active' } : null
   }
 
-  return { route, orgOf }
+  /** Verified organisations that may receive women's messages (server/messages.js). */
+  async function messageRecipients() {
+    return (await orgs.all())
+      .filter((o) => o.status === 'active' && CAPABILITIES[o.type].messages)
+      .map((o) => ({ kind: 'org', id: o.id, accepting: Boolean(o.messaging), ...directoryEntry(o) }))
+  }
+
+  return { route, orgOf, messageRecipients }
 }

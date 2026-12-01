@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360">
+  <style>
+    svg{--plaster:#e7d9c6;--edge:#cfbda5;--light:#f8eddb;--sky:#f5efdf;--far:#d0d5be;--mid:#99ac94;--near:#587565;--leaf:#354e42;--sun:#d9ab76;--line:#776b56}
+    @media(prefers-color-scheme:dark){svg{--plaster:#344439;--edge:#28372d;--light:#53604c;--sky:#505f52;--far:#667961;--mid:#465f50;--near:#304a3c;--leaf:#b2bfa5;--sun:#d8b484;--line:#b8ba9e}}
+  </style>
+  <defs>
+    <path id="opening" d="M92 310V166c0-61 34-103 91-132 57 29 91 71 91 132v144Z"/>
+    <clipPath id="window"><use href="#opening"/></clipPath>
+    <path id="leaf" d="M0 0Q-16-18-11-34Q3-23 0 0Z"/>
+    <pattern id="joints" width="18" height="18" patternUnits="userSpaceOnUse"><path d="m0 9 9-9 9 9-9 9Z" fill="none" stroke="var(--line)" stroke-width=".7"/></pattern>
+  </defs>
+  <path fill="var(--plaster)" d="M0 0h480v360H0z"/>
+  <path fill="var(--light)" d="M0 0h310L134 360H0z"/>
+  <path fill="var(--edge)" d="M353 0h18v161c-29 17-44 38-44 74v75h-13v-75c0-40 13-65 39-82z"/>
+  <path fill="none" stroke="var(--line)" opacity=".42" d="M383 0v168c-28 15-43 39-43 68v74"/>
+  <use href="#opening" fill="var(--sky)"/>
+  <g clip-path="url(#window)">
+    <circle cx="210" cy="111" r="20" fill="var(--sun)"/>
+    <path fill="var(--far)" d="M80 198c30-7 61-40 92-31s47 4 74-11 38 0 52-6v168H80z"/>
+    <path fill="var(--mid)" d="M80 212c40 3 48-23 95-18s66-20 126-17v141H80z"/>
+    <path fill="var(--near)" d="M74 239c31 1 43-16 74-13s43-13 74-13 53-19 83-16v121H74z"/>
+    <g fill="none" stroke="var(--light)" opacity=".5" stroke-width=".9">
+      <path d="M80 249c45-2 51-17 79-14s43-15 80-16 42-16 58-15"/>
+      <path d="M85 259c40-3 65-19 92-16s39-12 69-14 40-17 58-14"/>
+      <path d="M89 272c45-7 60-16 99-17s61-18 100-23"/>
+      <path d="M88 287c60-9 72-20 113-20s62-18 94-23"/>
+      <path d="M89 301c55-3 76-18 121-22s54-15 88-19"/>
+    </g>
+    <g fill="none" stroke="var(--near)" stroke-linecap="round">
+      <path d="M129 132q8-1 14 4 1-5 7-8m3-8q5 0 8 3 2-4 6-5"/>
+    </g>
+  </g>
+  <path d="M78 310V166c0-70 40-118 105-148 65 30 105 78 105 148v144" fill="none" stroke="var(--edge)" stroke-width="8"/>
+  <path d="M84 310V166c0-65 36-111 99-142 63 31 99 77 99 142v144" fill="none" stroke="var(--line)" opacity=".47"/>
+  <path fill="var(--edge)" d="M0 310h480v50H0z"/>
+  <path fill="var(--light)" d="M94 310h179l-71 50H23z"/>
+  <path fill="url(#joints)" opacity=".35" d="M0 310h480v8H0z"/>
+  <g stroke="var(--line)" fill="none" opacity=".45">
+    <path d="M0 332h480m-74-21-26 49m-80-49-58 49m-85-49-78 49"/>
+  </g>
+  <g fill="none" stroke="var(--leaf)" stroke-linecap="round">
+    <path d="M481 291c-45-26-69-62-80-111-6-27-6-56-2-82" stroke-width="2.3"/>
+    <path d="M432 249c-24-9-53-27-68-51m40-10c14-11 29-34 34-56m-37 33c-16-12-32-37-35-56" stroke-width="1.5"/>
+  </g>
+  <g fill="var(--leaf)">
+    <use href="#leaf" transform="translate(397 112) rotate(26)"/><use href="#leaf" transform="translate(396 133) rotate(-23)"/>
+    <use href="#leaf" transform="translate(398 147) rotate(58)"/><use href="#leaf" transform="translate(367 117) rotate(-24) scale(.8)"/>
+    <use href="#leaf" transform="translate(378 140) rotate(12) scale(.8)"/><use href="#leaf" transform="translate(385 149) rotate(-49) scale(.86)"/>
+    <use href="#leaf" transform="translate(436 139) rotate(33) scale(.85)"/><use href="#leaf" transform="translate(428 156) rotate(68) scale(.93)"/>
+    <use href="#leaf" transform="translate(419 171) rotate(-5) scale(.84)"/><use href="#leaf" transform="translate(408 204) rotate(-52)"/>
+    <use href="#leaf" transform="translate(415 221) rotate(59)"/><use href="#leaf" transform="translate(371 208) rotate(-39)"/>
+    <use href="#leaf" transform="translate(386 224) rotate(-63)"/><use href="#leaf" transform="translate(402 234) rotate(10)"/>
+    <use href="#leaf" transform="translate(441 258) rotate(57)"/><use href="#leaf" transform="translate(458 273) rotate(-70)"/>
+  </g>
+</svg>

@@ -14,7 +14,7 @@ let nextId = 1
 const linesIn = (text) => KNOWN_LINES.filter((n) => new RegExp(`(^|[^\\d])${n}([^\\d]|$)`).test(text))
 
 function BotMessage({ msg, onQuick }) {
-  const { t } = useI18n()
+  const { t, lang: uiLang } = useI18n()
   const c = t.chat
   const lang = msg.res?.lang ?? msg.lang
   // AI answers carry the verified items retrieved on the server (organisations, experts, sources).
@@ -24,7 +24,9 @@ function BotMessage({ msg, onQuick }) {
 
   return (
     <div className={`bubble bubble-bot${r?.urgent ? ' is-urgent' : ''}`} lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-      <span className="visually-hidden">{c.botLabel}</span>
+      <span className="speaker-label" data-source={msg.source} lang={uiLang} dir={uiLang === 'ar' ? 'rtl' : 'ltr'}>
+        {msg.source === 'ai' ? c.aiLabel : msg.source === 'notice' ? c.noticeLabel : c.botLabel}
+      </span>
       {msg.text.split('\n').map((line, i) => (
         <p key={i}>{line}</p>
       ))}
@@ -187,7 +189,7 @@ export default function Chat() {
 
   return (
     <div className="page">
-      <PageHead route="parler" eyebrow={c.eyebrow} title={c.title} lede={c.lede} photo="teaTray" />
+      <PageHead eyebrow={c.eyebrow} title={c.title} lede={c.lede} />
 
       <div className="chat-layout">
         <section className="chat" aria-label={c.title}>
@@ -243,12 +245,12 @@ export default function Chat() {
             </div>
           )}
 
-          <div className="chat-log" ref={logRef} role="log" aria-live="polite" aria-busy={busy}>
+          <div className="chat-log" ref={logRef} role="log" aria-label={c.modeLabel} aria-live="polite" aria-busy={busy} tabIndex={0}>
             {messages.map((m) =>
               m.from === 'me' ? (
                 <div key={m.id} className="bubble bubble-me" dir="auto">
-                  <span className="visually-hidden">{c.meLabel}</span>
-                  <p>{m.text}</p>
+                  <span className="speaker-label">{c.meLabel}</span>
+                  <p dir="auto">{m.text}</p>
                 </div>
               ) : (
                 <BotMessage key={m.id} msg={m} onQuick={quick} />
@@ -297,6 +299,7 @@ export default function Chat() {
         </section>
 
         <aside className="chat-side">
+          <a className="button" href={href('ecrire')}>{t.hub.messages.title}</a>
           <h2 className="section-label">{c.examplesTitle}</h2>
           <ul className="chat-examples">
             {c.examples.map((ex) => (

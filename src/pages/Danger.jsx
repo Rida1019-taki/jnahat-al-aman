@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import PageHead from '../components/PageHead.jsx'
+import UrgentLinks from '../components/UrgentLinks.jsx'
 import { useI18n } from '../i18n.jsx'
 import { FACTORS, LEVELS, riskLevel } from '../lib/risk.js'
 import { href } from '../lib/router.js'
@@ -20,8 +21,11 @@ export default function Danger() {
   const criticalNow = flags.some((f) => f.critical)
 
   return (
-    <div className="page">
-      <PageHead route="danger" eyebrow={d.eyebrow} title={d.title} lede={d.lede} photo="storm" />
+    <div className="page page-urgent">
+      <PageHead eyebrow={d.eyebrow} title={d.title} lede={d.lede}>
+        <p className="danger-now">{d.nowNote}</p>
+        <UrgentLinks />
+      </PageHead>
 
       <aside className="caution">
         <ul className="dash-list">
@@ -29,16 +33,6 @@ export default function Danger() {
             <li key={line}>{line}</li>
           ))}
         </ul>
-        <p className="danger-now">
-          {d.nowNote}{' '}
-          <a href="tel:19" dir="ltr">
-            19
-          </a>{' '}
-          ·{' '}
-          <a href="tel:177" dir="ltr">
-            177
-          </a>
-        </p>
       </aside>
 
       {criticalNow && !finished && (

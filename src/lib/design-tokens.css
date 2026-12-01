@@ -1,0 +1,90 @@
+/* Open Threshold: shared by the public guide and the professional workspace. */
+:root {
+  --paper: #f5f0e8;
+  --paper-2: #ede5d8;
+  --paper-3: #d8c9b5;
+  --field: #fffcf7;
+  --ink: #26332c;
+  --ink-2: #3e4b42;
+  --muted: #535e54;
+  --rule: #cec4b4;
+  --control-line: #807769;
+  --accent: #405e50;
+  --accent-hover: #304b3e;
+  --accent-soft: #e1e8dc;
+  --on-accent: #fffcf7;
+  --forest: #526b60;
+  --sage: #84947c;
+  --champagne: #b78d65;
+  --bronze-ink: #765132;
+  --deep: #2e4439;
+  --on-deep: #fffaf0;
+  --on-deep-2: #e4e6d9;
+  --on-deep-3: #c7d2c3;
+  --ok: #365b42;
+  --ok-bg: #e0eadc;
+  --warn: #77501e;
+  --warn-bg: #f2e4cf;
+  --danger: #843e34;
+  --danger-bg: #f5e4dc;
+  --info: #395663;
+  --info-bg: #e3eaeb;
+  --focus: #365949;
+  --radius: 16px;
+  --radius-s: 9px;
+  --shadow: 0 2px 3px rgb(52 46 32 / 0.04), 0 12px 32px -22px rgb(52 46 32 / 0.3);
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-section: clamp(2.5rem, 6vw, 4.5rem);
+  --touch: max(44px, 2.75rem);
+  --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  color-scheme: light;
+}
+
+:root[dir='rtl'] {
+  --sans: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
+  --serif: 'Amiri', Georgia, serif;
+}
+
+:root[data-theme='night'] {
+  --paper: #19221d;
+  --paper-2: #2a362d;
+  --paper-3: #435044;
+  --field: #222e26;
+  --ink: #f4f1e7;
+  --ink-2: #dde3d6;
+  --muted: #bac6b8;
+  --rule: #4a594d;
+  --control-line: #91a18e;
+  --accent: #bad1b9;
+  --accent-hover: #dce8d7;
+  --accent-soft: #36493b;
+  --on-accent: #19271e;
+  --bronze-ink: #e3c3a0;
+  --deep: #223b30;
+  --ok: #c2ddbc;
+  --ok-bg: #304736;
+  --warn: #efd39f;
+  --warn-bg: #44392a;
+  --danger: #f0b7a9;
+  --danger-bg: #452e2a;
+  --info: #c1d9df;
+  --info-bg: #2c3f43;
+  --focus: #e9c79e;
+  --shadow: 0 2px 4px rgb(0 0 0 / 0.12), 0 12px 32px -22px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+.language-picker {
+  min-block-size: var(--touch);
+  max-inline-size: 100%;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-s);
+  background: var(--field);
+  color: var(--ink);
+  font: 600 0.875rem/1.5 var(--sans);
+  cursor: pointer;
+}

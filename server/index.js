@@ -23,6 +23,7 @@ const api = createApi({
   partner2fa: process.env.PARTNER_2FA === 'optional' ? 'optional' : 'required',
   storiesOpen: process.env.STORIES_OPEN === '1',
   ai: { apiKey: process.env.AI_API_KEY, baseUrl: process.env.AI_BASE_URL, model: process.env.AI_MODEL },
+  messagesKey: process.env.MESSAGES_KEY,
 })
 
 const types = {
@@ -83,4 +84,5 @@ http
     console.log(`Jnahat l-Aman listening on http://localhost:${port}`)
     if (!process.env.ADMIN_TOKEN) console.log('ADMIN_TOKEN not set: moderation is disabled.')
     console.log(process.env.AI_API_KEY ? `AI chat mode available (${process.env.AI_MODEL || 'gpt-4o-mini'}).` : 'AI_API_KEY not set: the chatbot runs in local mode only.')
+    console.log(process.env.MESSAGES_KEY ? 'Messaging open (MESSAGES_KEY set).' : 'MESSAGES_KEY not set: messaging is closed.')
   })

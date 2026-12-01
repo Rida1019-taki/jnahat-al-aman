@@ -3,6 +3,7 @@ import { useI18n } from '../../i18n.jsx'
 import { api } from '../../lib/api.js'
 import { CONTRIBUTION_TYPES, EXPERT_CATEGORIES, LIMITS, RESOURCE_KINDS, STORY_CATEGORIES, youtubeWatchUrl } from '../../lib/hub.js'
 import { href } from '../../lib/router.js'
+import ProInbox from './ProInbox.jsx'
 
 const TOKEN_KEY = 'jl.pro'
 const EMPTY_C = { type: 'solution', kind: '', video: '', title: '', summary: '', body: '', steps: '', audience: '', precautions: '', needs: '', urgent: '', whenProfessional: '', references: '', categories: [], storyRefs: '' }
@@ -319,6 +320,8 @@ function Dashboard({ token, onLogout }) {
         </p>
       )}
 
+      {active && <ProInbox token={token} onLogout={onLogout} />}
+
       <section className="split">
         <h2 className="section-label">{p.mine}</h2>
         <div className="hub-form">
@@ -393,7 +396,7 @@ export default function Pro() {
   }, [])
 
   return (
-    <div className="page">
+    <div className="page desk-page">
       <header className="page-head">
         <h1 className="page-title">{p.title}</h1>
         <p className="lede">{p.lede}</p>

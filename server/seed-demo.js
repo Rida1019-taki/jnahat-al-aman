@@ -140,13 +140,13 @@ function demoStories() {
 }
 
 function demoExperts(passHash) {
-  const expert = (username, profile, ago) => ({
+  const expert = (username, profile, ago, extra = {}) => ({
     id: randomUUID(), ref: ref(), role: 'expert', username, passHash, status: 'active',
-    createdAt: day(ago + 2), decidedAt: day(ago), profile, draft: null, demo: true,
+    createdAt: day(ago + 2), decidedAt: day(ago), profile, draft: null, demo: true, ...extra,
   })
   return [
-    expert('demo.psy', { displayName: 'Dr Salma B.', category: 'psychologist', qualifications: 'Psychologue clinicienne, 12 ans d’expérience en accompagnement des traumatismes.', bio: 'J’accompagne des femmes après des violences conjugales, en cabinet et en association.', areas: ['Casablanca', 'Téléconsultation'] }, 60),
-    expert('demo.avocate', { displayName: 'Me Nadia E.', category: 'lawyer', qualifications: 'Avocate au barreau, droit de la famille et droit pénal.', bio: 'J’explique les démarches de plainte et les droits prévus par la loi 103-13.', areas: ['Rabat', 'Salé'] }, 45),
+    expert('demo.psy', { displayName: 'Dr Salma B.', category: 'psychologist', qualifications: 'Psychologue clinicienne, 12 ans d’expérience en accompagnement des traumatismes.', bio: 'J’accompagne des femmes après des violences conjugales, en cabinet et en association.', areas: ['Casablanca', 'Téléconsultation'] }, 60, { messaging: true }),
+    expert('demo.avocate', { displayName: 'Me Nadia E.', category: 'lawyer', qualifications: 'Avocate au barreau, droit de la famille et droit pénal.', bio: 'J’explique les démarches de plainte et les droits prévus par la loi 103-13.', areas: ['Rabat', 'Salé'] }, 45, { messaging: true }),
     expert('demo.medecin', { displayName: 'Dr Youssef A.', category: 'doctor', qualifications: 'Médecin urgentiste.', bio: 'Soins après violence physique ou sexuelle, certificat médical, orientation.', areas: ['Marrakech'] }, 40),
     expert('demo.cyber', { displayName: 'Imane K.', category: 'cyber', qualifications: 'Consultante en sécurité numérique pour associations.', bio: 'Aide à repérer les logiciels espions et à sécuriser comptes et téléphones.', areas: ['Tanger', 'En ligne'] }, 30),
   ]
@@ -251,9 +251,9 @@ function demoPartners(passHash) {
   })
   const hoursAgo = (h) => new Date(Date.now() - h * 3600000).toISOString()
   const center = org('center', { name: 'Centre Amal (démo)', region: 'tanger-tetouan', city: 'tanger', services: ['listening', 'shelter', 'psychological', 'social'], description: 'Écoute, hébergement temporaire et accompagnement social.', hours: 'Lun–ven 9h–17h', address: 'Adresse confidentielle', hasShelter: true },
-    { availability: { accepting: 'limited', places: 2, updatedAt: hoursAgo(3) } })
+    { availability: { accepting: 'limited', places: 2, updatedAt: hoursAgo(3) }, messaging: true })
   const asso = org('association', { name: 'Association Nour (démo)', region: 'casablanca-settat', city: 'casablanca', services: ['listening', 'legal', 'psychological', 'economic'], description: 'Permanence juridique, groupes de parole, insertion professionnelle.', hours: 'Lun–sam 9h–18h', languages: ['ar', 'amz', 'fr'] },
-    { availability: { accepting: 'yes', places: null, updatedAt: hoursAgo(26) } })
+    { availability: { accepting: 'yes', places: null, updatedAt: hoursAgo(26) }, messaging: true })
   const hospital = org('hospital', { name: 'Unité de prise en charge — CHU (démo)', region: 'marrakech-safi', city: 'marrakech', services: ['medical', 'psychological', 'social'], description: 'Accueil 24 h/24 aux urgences, certificat médical, orientation.', hours: '24 h/24' },
     { availability: { accepting: 'yes', places: null, updatedAt: hoursAgo(130) } })
   const company = org('company', { name: 'Atlas Industries (démo)', region: 'rabat-kenitra', city: 'rabat', services: [], description: 'Entreprise engagée : politique contre le harcèlement, formation des équipes.' })
@@ -343,5 +343,6 @@ else {
   console.log(`  Expert logins (#/espace-pro): demo.psy, demo.avocate, demo.medecin, demo.cyber — password: ${PASSWORD}`)
   console.log('  Partner portal (jnahat-pro): 4 verified + 1 pending organisations, 4 referrals, 1 published resource.')
   console.log(`  Partner logins: demo.centre, demo.centre.ecoute, demo.asso, demo.asso.coord, demo.hopital, demo.entreprise, demo.tilila — password: ${PASSWORD}`)
+  console.log('  Messages (#/ecrire, only with MESSAGES_KEY set): demo.psy, demo.avocate, Centre Amal and Association Nour receive them.')
   console.log('  Testimonies are only visible with STORIES_OPEN=1. Restart the server to reload the data.')
 }

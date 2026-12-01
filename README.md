@@ -1,22 +1,19 @@
 # Jnahat l-Aman — أجنحة الأمان
 
-Information, rights and referral for women and girls facing violence in Morocco. Available in French, Arabic/Darija (RTL) and English. No account, no user database, no tracking by default (impact counters are opt-in and anonymous, see below).
+Information, rights and referral for women and girls facing violence in Morocco. Reading options are French, Moroccan Darija, Standard Arabic and English. The formal Arabic interface retains some Moroccan guides and local-assistant replies in Darija, rather than silently translating safety guidance or personal accounts. Public reading needs no account. Usage counts are opt-in; private messaging is closed by default.
 
 The home page is organised in four steps, each directly reachable without answering anything first: **Understand** (Comprendre) → **Assess** (Évaluer) → **Protect** (Se protéger) → **Connect** (Trouver de l’aide).
 
 ## Features
 
-### Simple mode (default)
-For women who cannot read, or are too stressed to read. The app opens on big coloured pictures with one or two words each, in Darija (default), Arabic, French or Tamazight (Tifinagh, shown only, not spoken). Choices: call the police (19), the 8350 line or the children's line (2511), find help near me (`#/qrib`), a one-question-per-screen danger test (`#/khatar`), the private chat, and breathing (`#/tnffes`). A speaker button reads each item aloud. The voice can also speak each screen automatically, but only once she switches it on. Answers and position are never stored. A red "leave fast" button is always visible. "Voir tout le site" opens the full site, and the full site has a "Mode simple" button to come back (`src/simple/`).
-
-Each screen has a calm animated background (`src/simple/scene/`, decorative only). One visual story runs through it: a sky going from night to dawn (the danger test is a quiet night, help comes with the dawn), feathers and distant birds (the app's "wings"), a Moroccan riad courtyard with an arch, zellige and a fountain (a calm place), and kintsugi gold seams (what was hurt can be repaired). It avoids anything frightening: no faces, figures, sharp shards or fast movement. Only transform and opacity are animated, and everything stays still with reduced motion. After 40 s each scene stops moving, so the phone stops redrawing and saves battery. The **calm place** screen (`#/aman`) shows short supportive sentences one at a time and reads them aloud when the voice is on. It never promises she is safe.
-
 ### Finding the way
+The web and Android apps share one home page. Older bookmarks for `#/qrib`, `#/khatar`, and `#/tnffes` or `#/aman` still open the directory, danger assessment and breathing page respectively.
+
 - **Par où commencer** (`#/commencer`): a four-entry guided journey (danger / understand / rights / help) with sub-questions, a Back button and a "start again" button. It leads to a path of existing pages. Choosing "danger" shows the emergency numbers immediately. Choices stay in memory only (`src/data/journey.js`).
 - **Numéros d’urgence** (`#/urgences`): 19, 177, 112, 15, 141, 8350 and 2511. Each one shows what it is for, where it works, its hours (only when a source states them, with the source quality) and a link to its source. All numbers are click-to-call. The app never contacts emergency services itself.
 - **Parler à l’assistante** (`#/parler`): a chatbot that understands Darija (Arabic script *and* Latin letters such as "3", "7", "9"), French and English, and answers in the language of each message.
   - **Private mode (default)** runs entirely in the browser (`src/lib/chat/`), offline too. It uses a curated knowledge base of 30+ topics. Danger and suicide signals always come first, with call buttons. It says it is a program, not a psychologist, lawyer or emergency service.
-  - **AI mode (optional)** is shown only when `AI_API_KEY` is set on the server, and needs explicit consent after a privacy warning. Phone numbers, e-mails, links, coordinates and ID numbers are masked in the browser *and* on the server (`src/lib/redact.js`) before relaying to an OpenAI-compatible provider. Messages are never stored or logged. Answers are labelled as not verified, and a "Back to private mode" button is always visible. The API key stays on the server.
+  - **AI mode (optional)** is shown only when `AI_API_KEY` is set. Its consent panel explains that the next send can include recent turns composed in local mode, and that the conversation can be cleared first. Phone numbers, e-mails, links, coordinates and ID numbers are masked in the browser and on the server before relaying to the external provider. Replies are visibly labelled by source. The local program, external AI, and asynchronous human inbox are different services.
   - **Retrieval (RAG)** (`src/lib/chat/retrieve.js`): for each question the server picks the matching verified passages, their sources, the organisations of the city she mentions and the verified, active experts of the right kind (lawyer, psychologist, doctor, cyber, association…). The model only gets this context, and the app shows the same items under the answer as real links, so names, numbers and references never come from the model.
 
 ### Understanding and rights
@@ -36,6 +33,7 @@ Each screen has a calm animated background (`src/simple/scene/`, decorative only
 
 ### Getting help
 - **Trouver de l’aide**: a directory of listening centres, women’s associations, shelters, psychological and legal help, and the public hospital units, searchable by name, region or city and filterable by type of help, with distance sorting computed on the device. Each entry shows its services, address (only when a source gives it), opening hours (only when read on the organisation’s own page), its source, the month it was checked and a status: *verified* (own site or official source), *directory* (EFI 2025 / NOMORE directories, not confirmed by phone) or *review* (sources disagree: call to confirm). Entries with contradictory or stale data were left out. "Directions" opens the phone’s own maps app (`geo:` link) after a privacy warning. The map (`src/components/HelpMap.jsx`) shows one marker per region, drawn in the app from a Natural Earth outline (public domain, `src/data/morocco-map.js`): no tiles and no external request. Add services in `src/data/resources.js` (the tests check source, status, date, phone format and translations).
+- **Écrire à une professionnelle** (`#/ecrire`, `src/pages/Messages.jsx`): private messages to a verified organisation or expert who has switched messages on, closed by default (see "Messaging"). No account: after the warnings and a consent box, she gets a 16-character code, shown once, which is the only way back to the conversation. Danger words show 19, 177 and 8350 at once, and "under 18" words show 2511. Her code and the conversation stay in memory only, close after 5 idle minutes, and she can delete everything.
 - **Santé** (`#/sante`): when to go to the emergency room, what to do after physical or sexual violence, HIV PEP (72 h) and emergency contraception (up to 120 h) according to WHO, care that is still useful after 72 hours (injuries, STI testing, vaccines, certificate, psychological support), the medical examination and certificate, and the 103 hospital units (Ministry of Health, 2022). No diagnosis, no medicine names, no self-treatment.
 - **Après une agression sexuelle**: timeline (including "even later: it is never too late to see a doctor"), evidence, hospital.
 - **J’ai moins de 18 ans** (`#/mineures`): age-appropriate text, trusted adults, 2511, what to do when the aggressor is in the family, and child-protection services. It has no questionnaire, no free text and no link to testimonies.
@@ -52,11 +50,11 @@ Each screen has a calm animated background (`src/simple/scene/`, decorative only
 
 ## Design
 
-- **Palette** (tokens at the top of `src/styles.css`): ivory and beige surfaces, deep teal `#174F50` for actions and focus, soft teal and sage as tints, lavender on teal surfaces, coral only for real alerts. Lighter tints have darker text variants (`--sage-ink`, `--lavender-ink`) so text keeps WCAG contrast. Night mode uses the same teal family.
-- **Logo** (`src/components/Mark.jsx`, `public/favicon.svg`): two wings closing into a shield around a person.
+- **Open Threshold**: see the [design philosophy](./DESIGN.md) and [original visual study](./Open-Threshold.png). [Shared tokens](./src/lib/design-tokens.css) define ivory and forest reading surfaces, meaningful status colours, field borders, focus, type and spacing for both public and partner screens.
+- **Mark and landing**: two open wing contours; an original architectural landscape appears after the actions on small screens. Urgent pages put numbered call links before the introduction, without a photograph or entrance animation.
 - **Illustrations** (`src/components/Illustration.jsx`): one hand-drawn line set (tea glasses, arched door, lantern, map, letters, rosette, phone, care, kite, book), drawn in the app and coloured by the theme. Emergency and directory pages have none, so nothing distracts from the actions.
 - **Photos** are self-hosted WebP from Wikimedia Commons, credited on `#/sources`. No people, and nothing showing violence.
-- **Components** share one radius scale, hairline borders and a single soft shadow (the "Component layer" section of `src/styles.css`). Every page passes the axe checks in the e2e tests.
+- **Access**: locally bundled fonts, RTL typesetting, reduced motion, a keyboard skip link and a quick exit. Automated accessibility checks cover representative routes; they do not replace testing with readers and assistive technology.
 
 ## Sources and verification
 
@@ -79,9 +77,25 @@ Closed by default: `GET /api/stories` returns nothing, and `POST` returns 503. S
 - rejected texts are deleted;
 - there are no comments and no messaging.
 
+## Messaging
+
+Closed by default: without `MESSAGES_KEY`, every `/api/messages` call returns 503 and `#/ecrire` offers the hotlines, the assistant and the directory instead. Set the key only once organisations and experts have agreed in writing to answer, and the processing is authorised by the CNDP (sensitive data, law 09-08). When open (`server/messages.js`, tests in `server/messages.test.js`):
+- verified organisations (centres, associations, hospital units) answer from the partner portal once an owner or manager switches messages on; every member can answer. Verified experts answer from `#/espace-pro` once they switch them on. Companies never receive messages. Switched off, current conversations go on but no new one can start;
+- she has no account: a random 80-bit code is shown once and only its hash is stored. Failed codes are counted per visitor (salted hash, in memory); after 30 in an hour every attempt is refused, right code included, so a guess can never be confirmed. New conversations are also capped per recipient (50 a day) and overall (500 a day), whatever the sender's address. Behind a proxy (`TRUST_PROXY=1`) the visitor is the first `X-Forwarded-For` address: make the proxy overwrite that header, or per-visitor limits can be bypassed;
+- texts are encrypted at rest with AES-256-GCM (a fresh nonce per message, bound to its conversation). Her phone numbers, e-mails, links, coordinates and ID numbers are masked by the server. No IP is stored;
+- a conversation is deleted 7 days after its last message (`MESSAGE_RETENTION_DAYS` in `src/lib/messaging.js`), or at once when she deletes it. Both also work while messaging is closed;
+- only the recipient can read it in the app: no route gives the platform admin access, and the admin's activity view leaves conversations out. Whoever controls the server, its data folder and `MESSAGES_KEY` could still read them, so keep the key in a secret store, away from the data and from the people who run the platform; only end-to-end encryption would remove that trust;
+- danger (or self-harm) and "under 18" signals in her messages, found by the same detection as the private assistant, are flagged to the professional with the numbers to give;
+- the organisation's activity log keeps the case reference (`M-XXXX-XXXX`) of replies and closings, never the text. Experts' message actions are not logged;
+- experts' sessions end after 15 idle minutes, like the partner portal's, but experts have no two-factor authentication yet: add it before letting experts receive messages;
+- there are no notifications, which someone holding her phone could see: she comes back to the page and types her code;
+- keep `MESSAGES_KEY` secret and backed up. Without it the texts cannot be read; with a new key, current conversations become unreadable (nothing is changed, she is told and can delete them) until they expire.
+
+`npm run seed:demo` switches messages on for two demo experts and two demo organisations.
+
 ## Partner portal
 
-A separate site, `../jnahat-pro`, for listening and shelter centres, associations, hospital care units and companies. It covers login with 2FA, the organisation profile, availability, referrals between partners, content publishing, the team, statistics and admin verification. It uses this API (`server/partners.js`, `/api/partners/*`, tests in `server/partners.test.js`). Verified partners appear under "Trouver de l’aide" (`src/components/PartnerDirectory.jsx`), never with a shelter address or availability. Their content goes through the same moderation as experts' content. Design choices and retention rules are in `../jnahat-pro/README.md`.
+A separate site, `../jnahat-pro`, for listening and shelter centres, associations, hospital care units and companies. It covers login with 2FA, the organisation profile, availability, referrals between partners, women's messages, content publishing, the team, statistics and admin verification. It uses this API (`server/partners.js`, `/api/partners/*`, tests in `server/partners.test.js`). Verified partners appear under "Trouver de l’aide" (`src/components/PartnerDirectory.jsx`), never with a shelter address or availability. Their content goes through the same moderation as experts' content. Design choices and retention rules are in `../jnahat-pro/README.md`.
 
 ## Privacy and security
 
@@ -89,6 +103,7 @@ A separate site, `../jnahat-pro`, for listening and shelter centres, association
 - **Impact indicators** (`#/impact`, `server/impact.js`): published answers, verified experts and directory entries by verification status are computed from existing data. Usage counters are **opt-in** (`jl.impact` on the device): when on, the browser sends a single event name (`awareness`, `directory`, `call`, `referral`, or a one-tap feedback) and the server adds 1 to that day’s total. No IP, identifier, cookie, page address, number called or time of day is stored; totals are kept at most 400 days.
 - Production headers: strict CSP (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`, `frame-src` limited to `https://www.youtube-nocookie.com` for the video player…), `Referrer-Policy: no-referrer`, `X-Frame-Options`, `nosniff`, CORP/COOP, and a restrictive `Permissions-Policy`.
 - IP addresses are never written to disk. Rate limiting uses salted hashes kept in memory.
+- Messaging, when open, is the only place where something she writes is kept on the server: encrypted, readable only by the recipient, deleted 7 days after the last message (see "Messaging").
 - Nothing is written to `localStorage` by default (not even the language or theme defaults). Opt-in storage can be deleted in one step.
 - AI keys are read only by the server. The test build checks that no key reaches `dist/`.
 - The service worker is opt-in, never caches `/api/`, and is generated at build time with a versioned precache (`vite.config.js` → `src/sw.js`).
@@ -112,6 +127,7 @@ Configuration lives in `.env.local` (see `.env.example`):
 - `ADMIN_TOKEN` enables moderation at `#/moderation`.
 - `STORIES_OPEN=1` opens testimonies.
 - `AI_API_KEY` (+ `AI_BASE_URL`, `AI_MODEL`) enables the chatbot's AI mode.
+- `MESSAGES_KEY` (32 random bytes, hexadecimal or base64) opens messaging and encrypts the texts.
 
 In production, serve over HTTPS (required for the journal encryption and offline mode) and set `TRUST_PROXY=1` behind a reverse proxy.
 
@@ -125,3 +141,4 @@ Dev-only dependencies `@playwright/test` and `axe-core` are used for the end-to-
 - Have a doctor review the medical texts added for care after 72 hours and STI testing, and the digital-safety guides reviewed by a specialist.
 - Re-check the sources marked `review` and `secondary` against the official texts (Bulletin officiel, ministries).
 - No official partnership exists with any organisation cited. Do not claim one without a written agreement.
+- Before setting `MESSAGES_KEY`: written agreements with every organisation and expert who will answer (hours, response time, supervision, what to do for a woman in danger or a minor), CNDP authorisation, a DPIA and a penetration test, two-factor authentication for experts, a proxy that overwrites `X-Forwarded-For`, and the key kept in a secret store with a safe backup.

@@ -5,13 +5,14 @@ export const ORG_TYPES = ['center', 'association', 'hospital', 'company']
 
 /**
  * What each kind of organisation can do. Companies never take part in referrals and never
- * see availability: a survivor's employer must not be able to follow her case.
+ * see availability: a survivor's employer must not be able to follow her case. For the same
+ * reason they never receive women's messages.
  */
 export const CAPABILITIES = {
-  center: { directory: true, availability: true, referrals: true, content: true },
-  association: { directory: true, availability: true, referrals: true, content: true },
-  hospital: { directory: true, availability: true, referrals: true, content: true },
-  company: { directory: false, availability: false, referrals: false, content: true },
+  center: { directory: true, availability: true, referrals: true, content: true, messages: true },
+  association: { directory: true, availability: true, referrals: true, content: true, messages: true },
+  hospital: { directory: true, availability: true, referrals: true, content: true, messages: true },
+  company: { directory: false, availability: false, referrals: false, content: true, messages: false },
 }
 
 export const PARTNER_ROLES = ['owner', 'manager', 'staff']

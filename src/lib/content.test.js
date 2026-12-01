@@ -5,6 +5,7 @@ import { PATHS, JOURNEY } from '../data/journey.js'
 import { hotlines, organizations, cities, regions, SERVICES, filterOrganizations, directionsUrl } from '../data/resources.js'
 import arBase from '../locales/ar.js'
 import enBase from '../locales/en.js'
+import formal from '../locales/fusha.js'
 import frBase from '../locales/fr.js'
 import hubAr from '../locales/hub.ar.js'
 import hubEn from '../locales/hub.en.js'
@@ -35,6 +36,7 @@ function diff(a, b, path = '') {
 test('Arabic and English have exactly the same texts as French', () => {
   assert.deepEqual(diff(fr, ar), [])
   assert.deepEqual(diff(fr, en), [])
+  assert.deepEqual(diff(fr, formal), [])
 })
 
 test('every page in the navigation has a label in each language', () => {

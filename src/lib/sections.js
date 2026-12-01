@@ -5,7 +5,7 @@ export const groups = [
   { id: 'start', routes: ['commencer', 'parler', 'urgences'] },
   { id: 'understand', routes: ['comprendre', 'danger', 'droits'] },
   { id: 'protect', routes: ['plan', 'contacts', 'alerter', 'journal', 'numerique', 'formations', 'demarches', 'traces'] },
-  { id: 'help', routes: ['aide', 'sante', 'apres', 'mineures', 'proche'] },
+  { id: 'help', routes: ['aide', 'ecrire', 'sante', 'apres', 'mineures', 'proche'] },
   { id: 'stories', routes: ['histoires', 'partager', 'solutions'] },
   { id: 'care', routes: ['respirer'] },
 ]
@@ -36,6 +36,7 @@ export const navKey = {
   formations: 'trainings',
   traces: 'traces',
   aide: 'help',
+  ecrire: 'messages',
   parler: 'chat',
   apres: 'after',
   proche: 'ally',

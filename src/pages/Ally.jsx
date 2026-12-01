@@ -17,7 +17,7 @@ function Phrases({ rows, caption }) {
   const { t } = useI18n()
   const a = t.ally
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" role="region" aria-label={caption} tabIndex={0}>
       <table className="phrase-table">
         <caption className="visually-hidden">{caption}</caption>
         <thead>

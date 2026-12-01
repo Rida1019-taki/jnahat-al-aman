@@ -11,11 +11,6 @@ const ADMIN_KEY = 'synthetic-e2e-admin-key'
 test.use({ baseURL: 'http://localhost:4320' })
 test.describe.configure({ mode: 'serial' })
 
-// These tests cover the full site; simple mode (the default) is covered by simple.spec.js.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('jl.mode', 'full'))
-})
-
 async function setLang(page, lang) {
   await page.goto('/')
   await page.evaluate((l) => {
@@ -36,6 +31,8 @@ async function moderate(page) {
 }
 
 async function checkAll(item) {
+  // `.all()` does not wait: without this, a list still loading would leave every box unticked.
+  await expect(item.getByRole('checkbox').first()).toBeVisible()
   for (const box of await item.getByRole('checkbox').all()) {
     // Click the visible label, as a person would.
     await box.locator('xpath=..').click()

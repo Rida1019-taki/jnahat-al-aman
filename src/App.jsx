@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Mark from './components/Mark.jsx'
 import { VERIFIED_ON } from './data/credits.js'
 import { useI18n } from './i18n.jsx'
 import { watchForUpdate } from './lib/device.js'
 import { quickExit } from './lib/exit.js'
 import { AWARENESS_ROUTES, track } from './lib/impact.js'
-import { LANGS, dateLocale } from './lib/locale.js'
+import { contentLanguage, dateLocale, readingLanguages } from './lib/locale.js'
 import { onNativeBack } from './lib/native.js'
 import { href, navigate, useRoute } from './lib/router.js'
 import { groups, navKey, primary } from './lib/sections.js'
@@ -23,6 +23,7 @@ import Home from './pages/Home.jsx'
 import Impact from './pages/Impact.jsx'
 import Journal from './pages/Journal.jsx'
 import Journey from './pages/Journey.jsx'
+import Messages from './pages/Messages.jsx'
 import Minors from './pages/Minors.jsx'
 import NotFound from './pages/NotFound.jsx'
 import Plan from './pages/Plan.jsx'
@@ -38,7 +39,6 @@ import Share from './pages/hub/Share.jsx'
 import { ContributionPage, ExpertPage, Solutions } from './pages/hub/Solutions.jsx'
 import { Stories, StoryPage } from './pages/hub/Stories.jsx'
 import Trainings from './pages/hub/Trainings.jsx'
-import SimpleApp from './simple/SimpleApp.jsx'
 
 const pages = {
   '': Home,
@@ -58,6 +58,7 @@ const pages = {
   formations: Trainings,
   traces: Traces,
   aide: Help,
+  ecrire: Messages,
   parler: Chat,
   apres: AfterAssault,
   proche: Ally,
@@ -77,16 +78,9 @@ const pages = {
 
 const PARAM_ROUTES = ['histoire', 'solution', 'expert']
 
-// Simple-mode screens and the full-site page that covers the same need.
-const SIMPLE_TO_FULL = { khatar: 'danger', qrib: 'aide', tnffes: 'respirer' }
-
-const LANG_LABELS = { fr: 'FR', ar: 'عربي', en: 'EN' }
-
 export default function App() {
-  const { t, lang, setLang } = useI18n()
+  const { t, lang, reading, setReading } = useI18n()
   const route = useRoute()
-  // Simple mode (big pictures, voice) is the default; the full site is one tap away. Only "full" is stored.
-  const [mode, setMode] = useState(() => (localStorage.getItem('jl.mode') === 'full' ? 'full' : 'simple'))
   const [discreet, setDiscreet] = useState(() => localStorage.getItem('jl.discreet') === '1')
   const [night, setNight] = useState(() => {
     const saved = localStorage.getItem('jl.night')
@@ -95,34 +89,20 @@ export default function App() {
   // "histoire/<ref>" style routes: the part after the slash is passed as a parameter.
   const [base, param = ''] = route.split('/')
   const valid = PARAM_ROUTES.includes(base) ? /^[\w-]{6,20}$/.test(param) && route.split('/').length === 2 : !route.includes('/')
-  const pageKey = mode === 'full' && Object.hasOwn(SIMPLE_TO_FULL, base) ? SIMPLE_TO_FULL[base] : base
-  const Page = valid && Object.hasOwn(pages, pageKey) ? pages[pageKey] : NotFound
+  const Page = valid && Object.hasOwn(pages, base) ? pages[base] : NotFound
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuRoute, setMenuRoute] = useState(route)
   const [online, setOnline] = useState(() => navigator.onLine !== false)
   const [applyUpdate, setApplyUpdate] = useState(null)
 
-  const openFull = useCallback(() => {
-    localStorage.setItem('jl.mode', 'full')
-    setMode('full')
-    if (Object.hasOwn(SIMPLE_TO_FULL, route)) navigate(SIMPLE_TO_FULL[route])
-  }, [route])
-
-  const openSimple = () => {
-    localStorage.removeItem('jl.mode')
-    setMode('simple')
-    navigate('')
-  }
-
   // Android app Back button: back to the home page, then leave the app.
   useEffect(() => {
-    if (mode !== 'full') return
     return onNativeBack(() => {
       if (route === '') return false
       navigate('')
       return true
     })
-  }, [mode, route])
+  }, [route])
 
   // Close the full-site menu whenever the page changes.
   if (menuRoute !== route) {
@@ -142,7 +122,7 @@ export default function App() {
     if (night === systemNight) localStorage.removeItem('jl.night')
     else localStorage.setItem('jl.night', night ? '1' : '0')
     document.documentElement.dataset.theme = night ? 'night' : 'day'
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', night ? '#14120f' : '#f3ede2')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--paper').trim())
   }, [night])
 
   useEffect(() => {
@@ -188,11 +168,12 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  if (mode === 'simple') return <SimpleApp route={route} fullPage={<Page param={param} />} onFull={openFull} />
-
   return (
     <div className="shell">
-      <a className="skip" href="#main">
+      <a className="skip" href="#main" onClick={(event) => {
+        event.preventDefault()
+        document.getElementById('main')?.focus()
+      }}>
         {t.header.skip}
       </a>
 
@@ -203,7 +184,7 @@ export default function App() {
             <span className="brand-name">{t.meta.discreetBrand}</span>
           ) : (
             <>
-              <span className="brand-name">Jnahat</span>
+              <span className="brand-name brand-latin">Jnahat</span>
               <span className="brand-ar" lang="ar">
                 أجنحة الأمان
               </span>
@@ -212,16 +193,11 @@ export default function App() {
         </a>
 
         <div className="tools">
-          <button type="button" className="tool" onClick={openSimple}>
-            <span className="tool-text">{t.header.simple}</span>
-          </button>
-          <div className="lang-switch" role="group" aria-label={t.header.language}>
-            {LANGS.map((code) => (
-              <button key={code} type="button" lang={code} aria-pressed={lang === code} onClick={() => setLang(code)}>
-                {LANG_LABELS[code]}
-              </button>
+          <select className="language-picker" aria-label={t.header.language} aria-describedby={reading === 'fusha' ? 'reading-note' : undefined} value={reading} onChange={(event) => setReading(event.target.value)}>
+            {Object.entries(readingLanguages).map(([code, label]) => (
+              <option key={code} lang={contentLanguage(code)} value={code}>{label}</option>
             ))}
-          </div>
+          </select>
           <button
             type="button"
             className="tool tool-compact"
@@ -230,7 +206,9 @@ export default function App() {
             title={t.header.discreetHint}
             onClick={() => setDiscreet((d) => !d)}
           >
-            <span className="tool-dot" aria-hidden="true" />
+            <svg className="tool-private" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <path d="M3 12s3.2-6 9-6 9 6 9 6-3.2 6-9 6-9-6-9-6Z"/><circle cx="12" cy="12" r="2.5"/><path d="m4 3 16 18"/>
+            </svg>
             <span className="tool-text">{t.header.discreet}</span>
           </button>
           <button type="button" className="tool tool-compact" aria-pressed={night} aria-label={t.header.night} title={t.header.nightHint} onClick={() => setNight((n) => !n)}>
@@ -249,12 +227,15 @@ export default function App() {
       <nav className="tabs-wrap" aria-label={t.nav.label}>
         <div className="tabs-row">
           <div className="tabs">
-            {primary.map((path) => (
+            {primary.filter((path) => path !== 'urgences').map((path) => (
               <a key={path || 'home'} href={href(path)} aria-current={route === path ? 'page' : undefined}>
                 {t.nav[navKey[path]]}
               </a>
             ))}
           </div>
+          <a className="nav-urgent" href={href('urgences')} aria-current={route === 'urgences' ? 'page' : undefined}>
+            {t.nav.emergency}
+          </a>
           <button
             type="button"
             className="tabs-more"
@@ -302,7 +283,9 @@ export default function App() {
       )}
 
       <main id="main" tabIndex={-1} key={`${route}-${lang}`}>
+        {route !== '' && <a className="home-return" href={href('')}><span className="arrow" aria-hidden="true">←</span> {t.nav.home}</a>}
         <Page param={param} />
+        {reading === 'fusha' && <p id="reading-note" className="reading-note" lang="ar">تتوفر الواجهة بالعربية الفصحى. تُعرض بعض الأدلة التفصيلية، والمواد المنشورة، وأجوبة المساعد المحلي بلغتها الأصلية، ومنها الدارجة المغربية.</p>}
       </main>
 
       <footer className="footer">

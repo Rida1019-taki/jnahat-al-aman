@@ -14,11 +14,14 @@ import {
   youtubeId,
 } from '../src/lib/hub.js'
 import { HttpError, cleanText, createLimiter, createStore, readJson, sanitizeStory, send } from './http.js'
+import { MESSAGE_BODY_LIMIT } from './messages.js'
 
 const scryptAsync = promisify(scrypt)
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
 const SESSION_MS = 8 * HOUR
+// Experts can read women's messages: as in the partner portal, their sessions end after 15 idle minutes.
+const EXPERT_IDLE_MS = 15 * 60 * 1000
 // Retention (see README): unreviewed submissions, closed reports and old audit events are purged.
 const PENDING_DAYS = 90
 const REPORT_DAYS = 90
@@ -176,7 +179,7 @@ const publicExpert = (a) => ({
   ...(a.demo ? { demo: true } : {}),
 })
 
-export function createHub({ dataFile, adminToken, storiesOpen, visitorOf, orgOf = async () => null }) {
+export function createHub({ dataFile, adminToken, storiesOpen, visitorOf, orgOf = async () => null, messages }) {
   const dir = path.dirname(dataFile)
   const base = path.basename(dataFile, '.json')
   const sibling = (name) => path.join(dir, base === 'stories' ? `${name}.json` : `${base}.${name}.json`)
@@ -274,10 +277,12 @@ export function createHub({ dataFile, adminToken, storiesOpen, visitorOf, orgOf 
     // The bootstrap key from ADMIN_TOKEN still works directly (existing moderation clients).
     if (isAdminKey(token)) return { id: 'bootstrap', role: 'admin' }
     const session = sessions.get(sha256(token))
-    if (!session || session.exp < Date.now()) {
+    const now = Date.now()
+    if (!session || session.exp < now || (session.role === 'expert' && now - session.last > EXPERT_IDLE_MS)) {
       sessions.delete(sha256(token))
       return null
     }
+    session.last = now
     if (session.accountId === 'bootstrap') return { id: 'bootstrap', role: 'admin' }
     const account = (await accounts.all()).find((a) => a.id === session.accountId)
     // Suspended or deleted accounts lose access immediately.
@@ -297,7 +302,7 @@ export function createHub({ dataFile, adminToken, storiesOpen, visitorOf, orgOf 
 
   function openSession(accountId, role) {
     const token = randomBytes(32).toString('base64url')
-    sessions.set(sha256(token), { accountId, role, exp: Date.now() + SESSION_MS })
+    sessions.set(sha256(token), { accountId, role, exp: Date.now() + SESSION_MS, last: Date.now() })
     return { token, role, expiresIn: SESSION_MS / 1000 }
   }
 
@@ -614,6 +619,28 @@ export function createHub({ dataFile, adminToken, storiesOpen, visitorOf, orgOf 
           return send(res, 200, { ref: c.ref, status: c.status })
         }
       }
+
+      // Women's messages (server/messages.js): verified experts only, once they switch them on.
+      // Not written to the moderation log, so administrators see nothing of these conversations.
+      if (pathname === '/api/pro/messages' && method === 'GET') {
+        if (!canPublish) throw new HttpError(403, 'not_verified')
+        return send(res, 200, { enabled: Boolean(me.messaging), conversations: await messages.inbox({ kind: 'expert', id: me.id }) })
+      }
+
+      if (pathname === '/api/pro/messaging' && method === 'PUT') {
+        if (!canPublish) throw new HttpError(403, 'not_verified')
+        messages.ensureOpen()
+        me.messaging = (await readJson(req)).enabled === true
+        await accounts.save()
+        return send(res, 200, { enabled: me.messaging })
+      }
+
+      if ((m = pathname.match(/^\/api\/pro\/messages\/([\w-]+)$/)) && ['GET', 'POST'].includes(method)) {
+        if (!canPublish) throw new HttpError(403, 'not_verified')
+        const owner = { kind: 'expert', id: me.id }
+        if (method === 'GET') return send(res, 200, { conversation: await messages.read(owner, m[1]) })
+        return send(res, 200, { conversation: await messages.act(owner, m[1], await readJson(req, MESSAGE_BODY_LIMIT)) })
+      }
       throw new HttpError(404, 'not_found')
     }
 
@@ -822,6 +849,14 @@ export function createHub({ dataFile, adminToken, storiesOpen, visitorOf, orgOf 
     return (await accounts.all()).filter((a) => a.role === 'expert' && a.status === 'active').map(publicExpert)
   }
 
+  /** Verified experts who may receive women's messages (server/messages.js). */
+  async function messageRecipients() {
+    await migrate()
+    return (await accounts.all())
+      .filter((a) => a.role === 'expert' && a.status === 'active')
+      .map((a) => ({ kind: 'expert', id: a.id, accepting: Boolean(a.messaging), name: a.profile.displayName, type: a.profile.category, ...publicExpert(a) }))
+  }
+
   /** Public counts for the impact page: nothing personal, only what is already published. */
   async function stats() {
     await migrate()
@@ -860,5 +895,5 @@ export function createHub({ dataFile, adminToken, storiesOpen, visitorOf, orgOf 
     return { ref: c.ref, status: c.status }
   }
 
-  return { route, verifiedExperts, stats, submitOrgContribution, orgContributions, withdrawOrgContribution }
+  return { route, verifiedExperts, messageRecipients, stats, submitOrgContribution, orgContributions, withdrawOrgContribution }
 }

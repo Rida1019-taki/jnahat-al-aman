@@ -62,7 +62,7 @@ export function watchForUpdate(onUpdate) {
 }
 
 /** Every localStorage key this app may write. Used by the deletion page. */
-export const LOCAL_KEYS = ['jl.lang', 'jl.discreet', 'jl.night', 'jl.plan', 'jl.planvault', 'jl.vault', 'jl.contacts', 'jl.steps', 'jl.sos', 'jl.offline', 'jl.impact', 'jl.mode', 'jl.slang', 'jl.voice']
+export const LOCAL_KEYS = ['jl.lang', 'jl.discreet', 'jl.night', 'jl.plan', 'jl.planvault', 'jl.vault', 'jl.contacts', 'jl.steps', 'jl.sos', 'jl.offline', 'jl.impact']
 
 /**
  * Deletes the data this application stored on this device: journal, plan, contacts,

@@ -1,5 +1,6 @@
 import EmergencyNumbers from '../components/EmergencyNumbers.jsx'
 import PageHead from '../components/PageHead.jsx'
+import UrgentLinks from '../components/UrgentLinks.jsx'
 import { useI18n } from '../i18n.jsx'
 import { href } from '../lib/router.js'
 
@@ -8,8 +9,10 @@ export default function Emergency() {
   const u = t.urgences
 
   return (
-    <div className="page">
-      <PageHead route="urgences" eyebrow={u.eyebrow} title={u.title} lede={u.lede} photo="lighthouse" compact />
+    <div className="page page-urgent">
+      <PageHead eyebrow={u.eyebrow} title={u.title} lede={u.lede}>
+        <UrgentLinks />
+      </PageHead>
       <EmergencyNumbers />
 
       <section className="split">
