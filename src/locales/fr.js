@@ -10,6 +10,11 @@ export const places = {
   },
 }
 
+const afterCare = {
+  summary: 'Consulte dès que possible. Même après 72 heures, tu peux encore demander des soins.',
+  link: 'Après une agression sexuelle : se faire soigner maintenant, même si 72 heures sont passées',
+}
+
 export default {
   meta: {
     title: 'Jnahat l-Aman',
@@ -45,8 +50,10 @@ export default {
   },
   readAloud: {
     start: 'Écouter la page',
+    section: 'Écouter cette section',
     stop: 'Arrêter la lecture',
-    noVoice: 'Aucune voix dans cette langue sur ce téléphone : la lecture peut être approximative.',
+    noVoice: 'Aucune voix hors ligne disponible dans cette langue. Tu peux en installer une dans les réglages de ton appareil, puis réessayer.',
+    failed: 'La lecture n’a pas fonctionné. Tu peux réessayer.',
   },
   header: {
     exit: 'Sortir',
@@ -190,6 +197,13 @@ export default {
       hours: 'Tous les jours de 8 h 30 à 18 h, gratuit, selon la presse (décembre 2025). Non confirmé sur le site de l’ONDE.',
     },
   },
+  welcome: {
+    title: 'De quoi as-tu besoin ?', intro: 'Pas besoin de compte ni de raconter ton histoire.',
+    urgences: { title: 'Je suis en danger', hint: 'Voir les numéros d’urgence' },
+    aide: { title: 'Je cherche de l’aide', hint: 'Trouver un centre dans ma ville' },
+    commencer: { title: 'Je ne sais pas par où commencer', hint: 'Comprendre la situation et mes droits' },
+    exit: 'Sortie rapide', exitNote: 'Sortir n’efface pas l’historique du navigateur.',
+  },
   home: {
     eyebrow: 'Maroc · information, écoute, orientation',
     titleA: 'Un espace à toi.',
@@ -288,7 +302,7 @@ export default {
       { to: 'journal', title: 'Garder une trace', body: 'Un journal chiffré, sur ton téléphone seulement, pour noter les faits et préparer une plainte.' },
       { to: 'numerique', title: 'Protéger mon téléphone', body: 'Repérer une application espion, couper un partage de position, réagir au chantage aux photos.' },
       { to: 'aide', title: 'Trouver quelqu’un', body: 'Associations, centres d’écoute et services publics, ville par ville.' },
-      { to: 'apres', title: 'Après une agression sexuelle', body: 'Les soins qui comptent dans les 72 heures, les preuves à garder, et le certificat médical.' },
+      { to: 'apres', title: 'Après une agression sexuelle', body: afterCare.summary },
       { to: 'proche', title: 'Aider une proche', body: 'Les mots qui aident, les erreurs à éviter, et comment être utile sans la mettre en danger.' },
       { to: 'respirer', title: 'Souffler un peu', body: 'Une respiration guidée et un exercice d’ancrage, pour les moments d’angoisse.' },
     ],
@@ -711,7 +725,7 @@ export default {
       'La loi 103-13 prévoit des cellules de prise en charge des femmes victimes de violence, notamment dans les tribunaux. Le ministère de la Santé comptait 103 unités pour les femmes et enfants victimes de violence dans les hôpitaux publics en 2022. La police et la gendarmerie reçoivent aussi les plaintes.',
     sourceNote:
       'Coordonnées relevées en novembre 2026 dans le répertoire 2025 de l’Euromed Feminist Initiative, le NOMORE Global Directory et les sites des organisations. Nous n’ajoutons que ce qui figure sur une source, et nous signalons les contradictions. Aucune organisation n’a de partenariat avec Jnahat. Les numéros changent : appelle avant de te déplacer.',
-    toAfter: 'Après une agression sexuelle : que faire dans les 72 heures',
+    toAfter: afterCare.link,
   },
   stories: {
     eyebrow: 'Témoignages',
@@ -1537,7 +1551,7 @@ export default {
     nearby: [
       { to: 'aide', label: 'Centres d’écoute et associations, sur une carte', hint: 'Par région, ville ou type d’aide, avec le niveau de vérification de chaque contact.' },
       { to: 'sante', label: 'Hôpitaux et unités pour les femmes victimes de violence', hint: 'Quand aller aux urgences, et ce qu’on peut y faire pour toi.' },
-      { to: 'apres', label: 'Après une agression sexuelle', hint: 'Les soins qui comptent, même après 72 heures.' },
+      { to: 'apres', label: 'Après une agression sexuelle', hint: afterCare.summary },
     ],
     noGps: 'Jnahat n’envoie jamais ta position à personne, ni aux secours ni à nous. Si tu appelles, c’est toi qui dis où tu es.',
     howTitle: 'Bon à savoir',
@@ -1604,7 +1618,7 @@ export default {
       demarches: 'Organiser tes prochaines étapes, à ton rythme.',
       proche: 'Les mots qui aident, les erreurs à éviter.',
       mineures: 'Le 2511 et comment parler à un adulte de confiance.',
-      apres: 'Ce qui compte dans les 72 heures après une agression sexuelle.',
+      apres: afterCare.summary,
     },
     privacy: 'Tes choix restent sur cette page : ils ne sont ni enregistrés, ni envoyés.',
   },
@@ -1738,7 +1752,7 @@ export default {
     sti: 'Un·e médecin peut te proposer des examens, des traitements ou des vaccins. Ne prends aucun médicament sans avis médical.',
     laterTitle: 'Plus de 72 heures ? Consulte quand même',
     later: 'Il n’est jamais trop tard. Un·e médecin peut encore soigner tes blessures, proposer un dépistage des infections sexuellement transmissibles (certains tests sont à refaire quelques semaines plus tard), des vaccins, un test de grossesse, un certificat médical et un soutien psychologique.',
-    toAfter: 'Tout ce qui compte dans les 72 heures, et les preuves à garder',
+    toAfter: afterCare.link,
     examTitle: 'L’examen médical',
     exam: [
       'Le médecin doit t’expliquer chaque étape, et tu peux refuser une partie de l’examen.',

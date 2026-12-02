@@ -10,11 +10,15 @@ import {
   RESOURCE_KINDS,
   STORY_CATEGORIES,
   STORY_CHECKS,
+  STORY_CODE_ALPHABET,
+  STORY_CODE_LENGTH,
   STORY_KINDS,
+  normalizeStoryCode,
   youtubeId,
 } from '../src/lib/hub.js'
 import { HttpError, cleanText, createLimiter, createStore, readJson, sanitizeStory, send } from './http.js'
 import { MESSAGE_BODY_LIMIT } from './messages.js'
+import { issueStoryPhrase, storyRecoveryHash } from './story-recovery.js'
 
 const scryptAsync = promisify(scrypt)
 const HOUR = 60 * 60 * 1000
@@ -30,20 +34,21 @@ const AUDIT_MAX = 2000
 const REJECTED_ACCOUNT_DAYS = 30
 
 const ALIASES = ['Argan', 'Atlas', 'Zellige', 'Mimosa', 'Safran', 'Cèdre', 'Oasis', 'Jasmin', 'Grenade', 'Olivier', 'Rif', 'Sahel', 'Menthe', 'Nakhla', 'Amandier', 'Figuier']
-const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const sha256 = (s) => createHash('sha256').update(s).digest('hex')
 const newRef = () => randomBytes(8).toString('base64url')
 const daysSince = (date) => (Date.now() - new Date(date).getTime()) / DAY
 
-/** 80 random bits, shown once to the author, stored only as a hash. */
-function newCode() {
-  const bytes = randomBytes(16)
-  const chars = [...bytes].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length])
-  return [0, 4, 8, 12].map((i) => chars.slice(i, i + 4).join('')).join('-')
+/** Twelve base32 symbols give 60 random bits; reserve a distinct hash for each story. */
+function issueStoryCode(stories) {
+  let compact, codeHash
+  do {
+    compact = Array.from(randomBytes(STORY_CODE_LENGTH), (b) => STORY_CODE_ALPHABET[b % STORY_CODE_ALPHABET.length]).join('')
+    codeHash = sha256(compact)
+  } while (stories.some((s) => s.codeHash === codeHash || s.pendingCodeHash === codeHash))
+  return { code: compact.match(/.{4}/g).join('-'), codeHash }
 }
-const normCode = (code) => String(code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
 
 export async function hashPassword(password) {
   const salt = randomBytes(16)
@@ -367,16 +372,16 @@ export function createHub({ dataFile, adminToken, storiesOpen, visitorOf, orgOf 
     return item
   }
 
-  async function storyByCode(code) {
-    const norm = normCode(code)
-    if (norm.length !== 16) throw new HttpError(404, 'not_found')
+  function storyByCode(list, code) {
+    const norm = normalizeStoryCode(code)
+    if (!norm) throw new HttpError(404, 'not_found')
     const hash = sha256(norm)
-    const story = (await stories.all()).find((s) => s.codeHash === hash)
+    const story = list.find((s) => s.codeHash === hash)
     if (!story) throw new HttpError(404, 'not_found')
     return story
   }
 
-  const privateStory = ({ codeHash: _hidden, ...rest }) => rest
+  const privateStory = ({ codeHash: _code, recoveryHash: _phrase, pendingCodeHash: _pending, ...rest }) => rest
   const privateAccount = ({ passHash: _hidden, ...rest }) => rest
 
   // ---------- Routes ----------
@@ -413,12 +418,12 @@ export function createHub({ dataFile, adminToken, storiesOpen, visitorOf, orgOf 
       if (!storiesOpen) throw new HttpError(503, 'stories_closed')
       const body = await readJson(req)
       // Honeypot: real visitors never see this field.
-      if (body.website) return send(res, 202, { status: 'pending', code: newCode() })
+      if (body.website) return send(res, 202, { status: 'pending', code: issueStoryCode(await stories.all()).code })
       if (body.consent !== true) throw new HttpError(422, 'consent_required')
       const fields = storyFields(body)
       limits.submit(visitorOf(req))
-      const code = newCode()
       const list = await stories.all()
+      const { code, codeHash } = issueStoryCode(list)
       // Only the day is kept: no time, IP, browser or other metadata.
       list.push({
         id: randomUUID(),
@@ -429,7 +434,7 @@ export function createHub({ dataFile, adminToken, storiesOpen, visitorOf, orgOf 
         status: 'pending',
         createdAt: today(),
         publishedAt: null,
-        codeHash: sha256(normCode(code)),
+        codeHash,
         message: '',
         notes: [],
       })
@@ -439,10 +444,12 @@ export function createHub({ dataFile, adminToken, storiesOpen, visitorOf, orgOf 
 
     if (pathname === '/api/stories/status' && method === 'POST') {
       limits.code(visitorOf(req))
-      const story = await storyByCode((await readJson(req)).code)
+      const { code } = await readJson(req)
+      const story = storyByCode(await stories.all(), code)
       const editable = ['pending', 'changes'].includes(story.status)
       return send(res, 200, {
         status: story.status,
+        recoveryEnabled: Boolean(story.recoveryHash),
         message: story.status === 'changes' ? story.message : '',
         ...(editable ? { draft: { kind: story.kind, category: story.category, title: story.title, text: story.text, tried: story.tried, seeking: story.seeking, solution: story.solution } } : {}),
       })
@@ -451,7 +458,7 @@ export function createHub({ dataFile, adminToken, storiesOpen, visitorOf, orgOf 
     if (pathname === '/api/stories/update' && method === 'POST') {
       limits.code(visitorOf(req))
       const body = await readJson(req)
-      const story = await storyByCode(body.code)
+      const story = storyByCode(await stories.all(), body.code)
       if (!['pending', 'changes'].includes(story.status)) throw new HttpError(409, 'not_editable')
       Object.assign(story, storyFields(body), { status: 'pending', message: '' })
       await stories.save()
@@ -460,10 +467,54 @@ export function createHub({ dataFile, adminToken, storiesOpen, visitorOf, orgOf 
 
     if (pathname === '/api/stories/withdraw' && method === 'POST') {
       limits.code(visitorOf(req))
-      const story = await storyByCode((await readJson(req)).code)
+      const { code } = await readJson(req)
+      const list = await stories.all()
+      const story = storyByCode(list, code)
       // Withdrawal deletes the record entirely, even if it was published.
-      await stories.replace((await stories.all()).filter((s) => s !== story))
+      await stories.replace(list.filter((s) => s !== story))
       return send(res, 200, { status: 'withdrawn' })
+    }
+
+    if (pathname === '/api/stories/recovery-phrase' && (method === 'POST' || method === 'DELETE')) {
+      limits.code(visitorOf(req))
+      const { code, lang, replace } = await readJson(req)
+      const list = await stories.all()
+      const story = storyByCode(list, code)
+      if (method === 'DELETE') {
+        delete story.recoveryHash
+        delete story.pendingCodeHash
+        await stories.save()
+        return send(res, 200, { enabled: false })
+      }
+      if (story.recoveryHash && replace !== true) throw new HttpError(409, 'recovery_already_enabled')
+      const { phrase, hash } = issueStoryPhrase(list, lang)
+      story.recoveryHash = hash
+      delete story.pendingCodeHash
+      await stories.save()
+      return send(res, 200, { phrase })
+    }
+
+    if ((pathname === '/api/stories/recover' || pathname === '/api/stories/recover/activate') && method === 'POST') {
+      limits.code(visitorOf(req))
+      const body = await readJson(req)
+      const hash = storyRecoveryHash(body.phrase)
+      const list = await stories.all()
+      const story = hash && list.find((s) => s.recoveryHash === hash)
+      if (!story) throw new HttpError(404, 'not_found')
+      if (pathname === '/api/stories/recover') {
+        // A dropped response must not strand the author: the old credentials still work until she confirms.
+        const { code, codeHash } = issueStoryCode(list)
+        story.pendingCodeHash = codeHash
+        await stories.save()
+        return send(res, 200, { code })
+      }
+      const code = normalizeStoryCode(body.code)
+      if (!code || sha256(code) !== story.pendingCodeHash) throw new HttpError(404, 'not_found')
+      story.codeHash = story.pendingCodeHash
+      delete story.pendingCodeHash
+      delete story.recoveryHash
+      await stories.save()
+      return send(res, 200, { status: story.status })
     }
 
     // ----- Public: reports -----

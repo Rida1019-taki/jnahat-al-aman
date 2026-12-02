@@ -2792,12 +2792,10 @@ textarea.input {
 
 /* ---------- Journey ---------- */
 
-.journey-urgent,
 .danger-now {
   font-weight: 600;
 }
 
-.journey-urgent a,
 .danger-now a {
   font-family: 'Instrument Serif', serif;
   font-size: 1.5rem;
@@ -3162,6 +3160,17 @@ textarea.input {
   border-color: var(--clay);
   color: var(--clay);
 }
+
+.read-section { margin-block-start: 0.5rem; }
+.read-section .read-aloud-button {
+  min-block-size: var(--touch);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-s);
+  background: var(--field);
+  color: var(--ink);
+}
+.read-section .read-aloud-button[aria-pressed='true'] { background: var(--accent-soft); }
+.feature-plan .read-section .hint, .wings .read-section .hint { color: var(--on-deep); }
 
 /* ---------- Danger ---------- */
 
@@ -4253,6 +4262,15 @@ textarea.input {
   border: 2px dashed var(--ink);
   overflow-wrap: anywhere;
 }
+
+.story-tracker > summary {
+  min-block-size: var(--touch);
+  padding-block: 0.6rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.story-tracker[open] > summary { margin-block-end: 0.5rem; }
+.hub-code.recovery-words { font-family: var(--sans); font-size: 1.15rem; line-height: 1.8; letter-spacing: normal; user-select: all; }
 
 .hub-preview {
   overflow-wrap: anywhere;

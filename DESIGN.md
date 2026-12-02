@@ -14,8 +14,11 @@ The horizon is still. Contours repeat at measured intervals, like the pencil lin
 
 The final measure of the work is practical: a hand can find the exit, a number is legible in either script, and a quiet paragraph never disguises who will receive a message. The same painstaking alignment in a professional workspace makes a case status discernible without turning a person's story into an ornament.
 
+The [seven illustrated guides](./src/assets/formes) show a behaviour, not just an object. One voice crowds out another; a wrist is held in place; someone else keeps the key to the money; a location appears on a second phone; advances continue after a refusal; a shutter cuts off contact with friends; a private file is discussed in a public queue. These are individual examples, not definitions or a scale of severity. The original 8:5 scenes contain no injuries, explicit imagery or insults. Each has a localised description on both its card and its detail page. The artwork is bundled together so opening a guide does not reveal the category in an image request.
+
 ## Interface rules
 
+- **First screen**: three text-labelled cards, with terracotta reserved for emergency numbers. Language, optional read-aloud, the full guide and Quick Exit are separate from those choices. The mobile exit bar states that leaving does not erase browser history. The directory, numbers and guide open without a call, a location request or an age gate.
 - Shared light/night roles, control borders, focus, type, spacing, radii and minimum touch size live in [the tokens](./src/lib/design-tokens.css). Sand, sage and champagne are materials; actionable text uses the darker ink roles. Status always has a text label.
 - Public: editorial headings, bounded line lengths, space between choices, explicit routes home and to emergency numbers. Professional: sans-serif headings, a forest masthead, labelled status badges, compact tables and clearly selected navigation.
 - Use logical spacing and isolate phone numbers and case codes left-to-right. Do not track Arabic letters or italicise Arabic headings. Use only bundled fonts and local artwork.

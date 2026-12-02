@@ -2,6 +2,20 @@
 
 export const STORY_CATEGORIES = ['psychological', 'physical', 'sexual', 'economic', 'harassment', 'cyber', 'control', 'other']
 export const STORY_KINDS = ['found', 'seeking', 'helping']
+export const STORY_CODE_LENGTH = 12
+export const STORY_RECOVERY_WORD_COUNT = 9
+export const STORY_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+/** Return the full lookup key, never a prefix. Older receipts have 16 symbols. */
+export function normalizeStoryCode(value) {
+  if (typeof value !== 'string') return null
+  const code = value.replace(/[\s\u2010\u2011-]/g, '')
+    .replace(/[٠-٩۰-۹]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) % 10))
+    .toUpperCase()
+  if (/^[A-Z0-9]{16}$/.test(code)) return code
+  return code.length === STORY_CODE_LENGTH && [...code].every((c) => STORY_CODE_ALPHABET.includes(c)) ? code : null
+}
+
 export const EXPERT_CATEGORIES = ['psychologist', 'doctor', 'lawyer', 'social', 'association', 'cyber', 'other']
 export const CONTRIBUTION_TYPES = ['solution', 'plan', 'resource', 'video']
 export const RESOURCE_KINDS = ['article', 'checklist', 'guide', 'rights', 'digital', 'health']

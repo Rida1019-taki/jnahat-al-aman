@@ -41,17 +41,23 @@ export function sanitizeStory(raw) {
 /** A JSON file holding one array, written atomically. Loaded once, kept in memory. */
 export function createStore(file) {
   let cache = null
+  let loading = null
   let writing = Promise.resolve()
+
+  async function load() {
+    try {
+      return JSON.parse(await readFile(file, 'utf8'))
+    } catch (err) {
+      if (err.code !== 'ENOENT') throw err
+      return []
+    }
+  }
 
   async function all() {
     if (cache) return cache
-    try {
-      cache = JSON.parse(await readFile(file, 'utf8'))
-    } catch (err) {
-      if (err.code !== 'ENOENT') throw err
-      cache = []
-    }
-    return cache
+    // Concurrent first requests must share one array, particularly when consuming a recovery phrase.
+    loading ??= load().then((list) => (cache ??= list)).finally(() => { loading = null })
+    return loading
   }
 
   async function replace(list) {

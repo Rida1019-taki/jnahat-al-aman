@@ -1,15 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import ar from './locales/ar.js'
-import en from './locales/en.js'
-import fr from './locales/fr.js'
-import formal from './locales/fusha.js'
-import hubAr from './locales/hub.ar.js'
-import hubEn from './locales/hub.en.js'
-import hubFr from './locales/hub.fr.js'
-import { withHub } from './locales/merge.js'
 import { contentLanguage } from './lib/locale.js'
+import { dictionaries } from './locales/public.js'
 
-const dictionaries = { fr: withHub(fr, hubFr), ar: withHub(ar, hubAr), fusha: formal, en: withHub(en, hubEn) }
 const I18nContext = createContext(null)
 
 export function I18nProvider({ children }) {

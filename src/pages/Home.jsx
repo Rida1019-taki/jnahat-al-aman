@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import HotlineList from '../components/HotlineList.jsx'
 import Illustration from '../components/Illustration.jsx'
 import Photo from '../components/Photo.jsx'
+import ReadAloud from '../components/ReadAloud.jsx'
 import threshold from '../assets/threshold.svg'
 import { organizations, regions } from '../data/resources.js'
 import { useI18n } from '../i18n.jsx'
 import { api } from '../lib/api.js'
 import { href } from '../lib/router.js'
+import { ViolenceGallery } from './ViolenceTypes.jsx'
 
 // Understand → Assess → Protect → Connect. Each step and each page stays directly reachable:
 // nothing has to be completed before getting help.
@@ -55,7 +57,7 @@ export default function Home() {
   const expertKinds = [...new Set(community.experts.map((e) => e.category))]
 
   return (
-    <div className="page home">
+    <div className="page home" data-read-actions>
       <section className="hero threshold">
         <div className="hero-text">
           <p className="eyebrow">{h.eyebrow}</p>
@@ -73,6 +75,7 @@ export default function Home() {
           <a className="hero-start" href={href('commencer')}>
             {h.startCta} <span className="arrow" aria-hidden="true">→</span>
           </a>
+          <ReadAloud sectionTitle={`${h.titleA} ${h.titleB}`} />
         </div>
         <img className="threshold-art" src={threshold} width="480" height="360" alt="" />
       </section>
@@ -83,6 +86,7 @@ export default function Home() {
             {h.callLabel}
           </p>
           <p className="callout-body">{h.callBody}</p>
+          <ReadAloud sectionTitle={h.callLabel} />
         </div>
         <a className="callout-number" href="tel:8350" dir="ltr">
           8350
@@ -93,7 +97,10 @@ export default function Home() {
       </aside>
 
       <section className="split">
-        <h2 className="section-label">{h.emergencyTitle}</h2>
+        <div>
+          <h2 className="section-label">{h.emergencyTitle}</h2>
+          <ReadAloud sectionTitle={h.emergencyTitle} />
+        </div>
         <div className="prose-stack prose-full">
           <HotlineList skipPrimary />
           <a className="link-button" href={href('urgences')}>
@@ -104,6 +111,7 @@ export default function Home() {
 
       <details className="passage">
         <summary className="passage-title">{h.passage.title}</summary>
+        <ReadAloud sectionTitle={h.passage.title} />
         <ol className="passage-steps">
           {h.passage.steps.map((step, i) => (
             <li key={step.photo} className={`passage-step passage-step-${i + 1}`}>
@@ -120,23 +128,7 @@ export default function Home() {
         </ol>
       </details>
 
-      {/* 1. Understanding violence: illustration beside text, forms as quiet tags. */}
-      <section className="feature feature-understand" aria-labelledby="f-understand">
-        <Illustration name="door" className="feature-art" />
-        <div className="feature-body">
-          <p className="feature-kicker">{f.understand.kicker}</p>
-          <h2 className="feature-title" id="f-understand">
-            {f.understand.title}
-          </h2>
-          <p className="prose">{f.understand.body}</p>
-          <ul className="feature-tags">
-            {f.understand.forms.map((form) => (
-              <li key={form}>{form}</li>
-            ))}
-          </ul>
-          <More to="comprendre">{f.understand.cta}</More>
-        </div>
-      </section>
+      <ViolenceGallery embedded />
 
       {/* 2. Warning signs: a tinted panel with a short, honest list. */}
       <section className="feature feature-signs" aria-labelledby="f-signs">
@@ -145,6 +137,7 @@ export default function Home() {
           <h2 className="feature-title" id="f-signs">
             {f.signs.title}
           </h2>
+          <ReadAloud sectionTitle={f.signs.title} />
           <ul className="feature-list">
             {f.signs.items.map((item) => (
               <li key={item}>{item}</li>
@@ -163,6 +156,7 @@ export default function Home() {
           <h2 className="feature-title" id="f-plan">
             {f.plan.title}
           </h2>
+          <ReadAloud sectionTitle={f.plan.title} />
           <p>{f.plan.body}</p>
         </div>
         <ul className="feature-plan-steps">
@@ -189,6 +183,7 @@ export default function Home() {
           <h2 className="feature-title" id="f-support">
             {f.support.title}
           </h2>
+          <ReadAloud sectionTitle={f.support.title} />
           <p className="prose">{f.support.body}</p>
           <dl className="feature-figures">
             <div>
@@ -215,6 +210,7 @@ export default function Home() {
           <h2 className="feature-title" id="f-stories">
             {f.stories.title}
           </h2>
+          <ReadAloud sectionTitle={f.stories.title} />
           {community.stories.length > 0 ? (
             <div className="feature-quotes">
               {community.stories.map((s) => (
@@ -243,6 +239,7 @@ export default function Home() {
           <h2 className="feature-title" id="f-pros">
             {f.pros.title}
           </h2>
+          <ReadAloud sectionTitle={f.pros.title} />
           <p className="prose">{f.pros.body}</p>
           {expertKinds.length > 0 && (
             <ul className="feature-tags">
@@ -259,6 +256,7 @@ export default function Home() {
         <h2 className="stats-title" id="stats-title">
           {h.statsTitle}
         </h2>
+        <ReadAloud sectionTitle={h.statsTitle} />
         <dl className="stats-grid">
           {h.stats.map((s) => (
             <div key={s.value} className="stat">
@@ -278,6 +276,7 @@ export default function Home() {
               <h3 className="journey-step-title" id={`journey-${step.id}`}>
                 {h.journey[step.id].title}
               </h3>
+              <ReadAloud sectionTitle={h.journey[step.id].title} />
               <p className="hint">{h.journey[step.id].body}</p>
               <ol className="paths">
                 {step.routes.map((to, i) => {
@@ -309,6 +308,7 @@ export default function Home() {
         <Photo id="sunrise" className="wings-photo" sizes="100vw" />
         <div className="wings-body">
           <h2 className="wings-title">{h.wingsTitle}</h2>
+          <ReadAloud sectionTitle={h.wingsTitle} />
           <p>{h.wingsBody}</p>
           <a className="button button-light" href={href('respirer')}>
             {h.wingsCta} <span className="arrow" aria-hidden="true">→</span>
@@ -317,7 +317,10 @@ export default function Home() {
       </section>
 
       <section className="split split-tinted">
-        <h2 className="section-label">{h.safetyTitle}</h2>
+        <div>
+          <h2 className="section-label">{h.safetyTitle}</h2>
+          <ReadAloud sectionTitle={h.safetyTitle} />
+        </div>
         <div className="prose-stack">
           <ul className="dash-list">
             {h.safety.map((line) => (

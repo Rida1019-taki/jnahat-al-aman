@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Mark from './components/Mark.jsx'
 import { VERIFIED_ON } from './data/credits.js'
+import { violenceTypes } from './data/violenceTypes.js'
 import { useI18n } from './i18n.jsx'
 import { watchForUpdate } from './lib/device.js'
 import { quickExit } from './lib/exit.js'
@@ -33,6 +34,8 @@ import Sources from './pages/Sources.jsx'
 import Steps from './pages/Steps.jsx'
 import Traces from './pages/Traces.jsx'
 import Understand from './pages/Understand.jsx'
+import ViolenceTypes from './pages/ViolenceTypes.jsx'
+import Welcome from './pages/Welcome.jsx'
 import Moderation from './pages/hub/Moderation.jsx'
 import Pro from './pages/hub/Pro.jsx'
 import Share from './pages/hub/Share.jsx'
@@ -41,7 +44,8 @@ import { Stories, StoryPage } from './pages/hub/Stories.jsx'
 import Trainings from './pages/hub/Trainings.jsx'
 
 const pages = {
-  '': Home,
+  '': Welcome,
+  explorer: Home,
   commencer: Journey,
   urgences: Emergency,
   contacts: Contacts,
@@ -49,6 +53,7 @@ const pages = {
   sante: Health,
   mineures: Minors,
   comprendre: Understand,
+  formes: ViolenceTypes,
   danger: Danger,
   droits: Rights,
   plan: Plan,
@@ -81,28 +86,39 @@ const PARAM_ROUTES = ['histoire', 'solution', 'expert']
 export default function App() {
   const { t, lang, reading, setReading } = useI18n()
   const route = useRoute()
+  const isWelcome = route === ''
+  const previousRoute = useRef(route)
   const [discreet, setDiscreet] = useState(() => localStorage.getItem('jl.discreet') === '1')
   const [night, setNight] = useState(() => {
     const saved = localStorage.getItem('jl.night')
     return saved === null ? window.matchMedia?.('(prefers-color-scheme: dark)').matches === true : saved === '1'
   })
   // "histoire/<ref>" style routes: the part after the slash is passed as a parameter.
-  const [base, param = ''] = route.split('/')
-  const valid = PARAM_ROUTES.includes(base) ? /^[\w-]{6,20}$/.test(param) && route.split('/').length === 2 : !route.includes('/')
+  const parts = route.split('/')
+  const [base, param = ''] = parts
+  const guideDetail = base === 'formes' && parts.length === 2 && Object.hasOwn(violenceTypes, param)
+  const valid = guideDetail || (PARAM_ROUTES.includes(base) ? parts.length === 2 && /^[\w-]{6,20}$/.test(param) : parts.length === 1)
   const Page = valid && Object.hasOwn(pages, base) ? pages[base] : NotFound
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuRoute, setMenuRoute] = useState(route)
   const [online, setOnline] = useState(() => navigator.onLine !== false)
   const [applyUpdate, setApplyUpdate] = useState(null)
 
+  useEffect(() => {
+    if (previousRoute.current !== route && (previousRoute.current === '' || isWelcome)) {
+      document.getElementById('main')?.focus({ preventScroll: true })
+    }
+    previousRoute.current = route
+  }, [route, isWelcome])
+
   // Android app Back button: back to the home page, then leave the app.
   useEffect(() => {
     return onNativeBack(() => {
       if (route === '') return false
-      navigate('')
+      navigate(guideDetail ? 'formes' : '')
       return true
     })
-  }, [route])
+  }, [route, guideDetail])
 
   // Close the full-site menu whenever the page changes.
   if (menuRoute !== route) {
@@ -168,8 +184,16 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  const exitButton = (
+    <button type="button" className="exit" title={t.header.exitHint} aria-describedby={isWelcome ? 'exit-note' : undefined} onClick={quickExit}>
+      {isWelcome && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13.5 3.5h6a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5h-6M14.5 12H3m5-5-5 5 5 5" /></svg>}
+      {isWelcome ? t.welcome.exit : t.header.exit}
+      <kbd dir="ltr">Esc ×2</kbd>
+    </button>
+  )
+
   return (
-    <div className="shell">
+    <div className={isWelcome ? 'shell welcome-shell' : 'shell'}>
       <a className="skip" href="#main" onClick={(event) => {
         event.preventDefault()
         document.getElementById('main')?.focus()
@@ -198,33 +222,34 @@ export default function App() {
               <option key={code} lang={contentLanguage(code)} value={code}>{label}</option>
             ))}
           </select>
-          <button
-            type="button"
-            className="tool tool-compact"
-            aria-pressed={discreet}
-            aria-label={t.header.discreet}
-            title={t.header.discreetHint}
-            onClick={() => setDiscreet((d) => !d)}
-          >
-            <svg className="tool-private" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-              <path d="M3 12s3.2-6 9-6 9 6 9 6-3.2 6-9 6-9-6-9-6Z"/><circle cx="12" cy="12" r="2.5"/><path d="m4 3 16 18"/>
-            </svg>
-            <span className="tool-text">{t.header.discreet}</span>
-          </button>
-          <button type="button" className="tool tool-compact" aria-pressed={night} aria-label={t.header.night} title={t.header.nightHint} onClick={() => setNight((n) => !n)}>
-            <svg className="tool-moon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-              <path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7Z" fill="currentColor" />
-            </svg>
-            <span className="tool-text">{t.header.night}</span>
-          </button>
-          <button type="button" className="exit" title={t.header.exitHint} onClick={quickExit}>
-            {t.header.exit}
-            <kbd dir="ltr">Esc ×2</kbd>
-          </button>
+          {!isWelcome && (
+            <>
+              <button
+                type="button"
+                className="tool tool-compact"
+                aria-pressed={discreet}
+                aria-label={t.header.discreet}
+                title={t.header.discreetHint}
+                onClick={() => setDiscreet((d) => !d)}
+              >
+                <svg className="tool-private" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                  <path d="M3 12s3.2-6 9-6 9 6 9 6-3.2 6-9 6-9-6-9-6Z"/><circle cx="12" cy="12" r="2.5"/><path d="m4 3 16 18"/>
+                </svg>
+                <span className="tool-text">{t.header.discreet}</span>
+              </button>
+              <button type="button" className="tool tool-compact" aria-pressed={night} aria-label={t.header.night} title={t.header.nightHint} onClick={() => setNight((n) => !n)}>
+                <svg className="tool-moon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                  <path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7Z" fill="currentColor" />
+                </svg>
+                <span className="tool-text">{t.header.night}</span>
+              </button>
+              {exitButton}
+            </>
+          )}
         </div>
       </header>
 
-      <nav className="tabs-wrap" aria-label={t.nav.label}>
+      <nav className="tabs-wrap" aria-label={t.nav.label} hidden={isWelcome}>
         <div className="tabs-row">
           <div className="tabs">
             {primary.filter((path) => path !== 'urgences').map((path) => (
@@ -241,7 +266,7 @@ export default function App() {
             className="tabs-more"
             aria-expanded={menuOpen}
             aria-controls="site-menu"
-            aria-current={!primary.includes(route) && navKey[route] ? 'page' : undefined}
+            aria-current={!primary.includes(route) && (guideDetail || navKey[route]) ? 'page' : undefined}
             onClick={() => setMenuOpen((o) => !o)}
           >
             {t.nav.more}
@@ -256,7 +281,7 @@ export default function App() {
               <ul>
                 {group.routes.map((path) => (
                   <li key={path}>
-                    <a href={href(path)} aria-current={route === path ? 'page' : undefined}>
+                    <a href={href(path)} aria-current={route === path ? 'page' : guideDetail && path === 'formes' ? 'location' : undefined}>
                       {t.nav[navKey[path]]}
                     </a>
                   </li>
@@ -283,23 +308,30 @@ export default function App() {
       )}
 
       <main id="main" tabIndex={-1} key={`${route}-${lang}`}>
-        {route !== '' && <a className="home-return" href={href('')}><span className="arrow" aria-hidden="true">←</span> {t.nav.home}</a>}
+        {route !== '' && <a className="home-return" href={href(guideDetail ? 'formes' : '')}><span className="arrow" aria-hidden="true">←</span> {guideDetail ? t.guide.back : t.nav.home}</a>}
         <Page param={param} />
         {reading === 'fusha' && <p id="reading-note" className="reading-note" lang="ar">تتوفر الواجهة بالعربية الفصحى. تُعرض بعض الأدلة التفصيلية، والمواد المنشورة، وأجوبة المساعد المحلي بلغتها الأصلية، ومنها الدارجة المغربية.</p>}
       </main>
 
-      <footer className="footer">
-        <p className="footer-emergency">{t.footer.emergency}</p>
-        <p>{t.footer.about}</p>
-        <p className="footer-muted">{t.footer.privacy}</p>
-        <p>
-          <a href={href('traces')}>{t.nav.traces}</a>
-          {' · '}
-          <a href={href('sources')}>{t.footer.credits}</a>
-          {' · '}
-          <a href={href('impact')}>{t.footer.impact}</a>
-        </p>
-      </footer>
+      {isWelcome ? (
+        <footer className="welcome-exit no-print">
+          {exitButton}
+          <p id="exit-note">{t.welcome.exitNote}</p>
+        </footer>
+      ) : (
+        <footer className="footer">
+          <p className="footer-emergency">{t.footer.emergency}</p>
+          <p>{t.footer.about}</p>
+          <p className="footer-muted">{t.footer.privacy}</p>
+          <p>
+            <a href={href('traces')}>{t.nav.traces}</a>
+            {' · '}
+            <a href={href('sources')}>{t.footer.credits}</a>
+            {' · '}
+            <a href={href('impact')}>{t.footer.impact}</a>
+          </p>
+        </footer>
+      )}
     </div>
   )
 }

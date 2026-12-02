@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import EmergencyNumbers from '../components/EmergencyNumbers.jsx'
 import PageHead from '../components/PageHead.jsx'
+import UrgentLinks from '../components/UrgentLinks.jsx'
 import { JOURNEY, PATHS, next } from '../data/journey.js'
 import { useI18n } from '../i18n.jsx'
 import { href } from '../lib/router.js'
@@ -18,19 +19,11 @@ export default function Journey() {
   const restart = () => setTrail([{ node: 'root' }])
 
   return (
-    <div className="page">
-      <PageHead route="commencer" eyebrow={j.eyebrow} title={j.title} photo="bluedoor" />
-
-      <p className="journey-urgent" role="note">
-        {j.urgentNote}{' '}
-        <a href="tel:19" dir="ltr">
-          19
-        </a>{' '}
-        ·{' '}
-        <a href="tel:177" dir="ltr">
-          177
-        </a>
-      </p>
+    <div className="page page-urgent" data-read-actions>
+      <PageHead key={step.node ?? step.path} eyebrow={j.eyebrow} title={j.title}>
+        <p className="danger-now">{j.urgentNote}</p>
+        <UrgentLinks />
+      </PageHead>
 
       <section className="journey" aria-live="polite">
         {trail.length > 1 && (
@@ -89,6 +82,8 @@ export default function Journey() {
           </div>
         )}
       </section>
+
+      {step.node === 'root' && <a className="link-button" href={href('mineures')}>{j.options.minor.title} <span className="arrow" aria-hidden="true">→</span></a>}
 
       <aside className="fineprint">
         <p>{j.privacy}</p>

@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url)
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 
 const ROUTES = [
-  '', 'commencer', 'urgences', 'parler', 'comprendre', 'danger', 'droits', 'plan', 'contacts', 'alerter', 'journal',
+  '', 'explorer', 'commencer', 'urgences', 'parler', 'comprendre', 'formes', 'formes/institutionnelle', 'danger', 'droits', 'plan', 'contacts', 'alerter', 'journal',
   'numerique', 'formations', 'demarches', 'traces', 'aide', 'ecrire', 'sante', 'apres', 'mineures', 'proche', 'respirer', 'temoignages', 'sources',
   'histoires', 'partager', 'solutions', 'espace-pro', 'moderation',
 ]
@@ -51,12 +51,12 @@ for (const lang of ['fr', 'ar', 'fusha', 'en']) {
   })
 }
 
-test('new and returning visitors get the full home page without a simple-mode switch', async ({ page }) => {
+test('new and returning visitors get the same three choices without a mode switch', async ({ page }) => {
   const keys = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('jl.')).sort())
-  const home = page.locator('main .home h1')
+  const choices = page.locator('.welcome-choices a')
   const modeSwitch = page.getByRole('button', { name: /^(Mode simple|الواجهة السهلة)$/ })
   await page.goto('/')
-  await expect(home).toBeVisible()
+  await expect(choices).toHaveCount(3)
   await expect(modeSwitch).toHaveCount(0)
   expect(await keys()).toEqual([])
 
@@ -66,12 +66,213 @@ test('new and returning visitors get the full home page without a simple-mode sw
     localStorage.setItem('jl.voice', '1')
     localStorage.setItem('jl.lang', 'ar')
   })
+
   await page.reload()
-  await expect(home).toBeVisible()
+  await expect(choices.first()).toContainText('أنا فخطر دابا')
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
   await expect(modeSwitch).toHaveCount(0)
   await expect(page.locator('button.exit')).toBeVisible()
   expect(await keys()).toEqual(['jl.lang'])
+  await page.locator('button.exit').click()
+  await expect(page).toHaveURL(/\/neutre\.html$/)
+})
+
+test('all three home choices and quick exit fit a small phone in each reading language', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto('/')
+  const choices = page.locator('.welcome-choices a')
+  for (const language of ['ar', 'fusha', 'en', 'fr']) {
+    await page.locator('.language-picker').selectOption(language)
+    await expect(page.locator('html')).toHaveAttribute('dir', ['ar', 'fusha'].includes(language) ? 'rtl' : 'ltr')
+    await page.evaluate(() => document.fonts.ready)
+    const exit = page.locator('button.exit')
+    await expect(exit).toBeInViewport({ ratio: 1 })
+    const bar = await page.locator('.welcome-exit').boundingBox()
+    for (const choice of await choices.all()) {
+      await expect(choice).toBeInViewport({ ratio: 1 })
+      const box = await choice.boundingBox()
+      expect(box.height).toBeGreaterThanOrEqual(44)
+      expect(box.y + box.height).toBeLessThanOrEqual(bar.y)
+    }
+  }
+  await choices.filter({ hasText: 'Je cherche de l’aide' }).click()
+  await expect(page.locator('main')).toBeFocused()
+  const city = page.getByRole('combobox', { name: 'Ville', exact: true })
+  await city.selectOption('fes')
+  await expect(page.locator('.orgs')).toContainText('Fès')
+  await page.locator('.home-return').click()
+  await choices.filter({ hasText: 'Je ne sais pas par où commencer' }).click()
+  await page.getByRole('link', { name: 'J’ai moins de 18 ans', exact: true }).click()
+  await expect(page).toHaveURL(/#\/mineures$/)
+})
+
+function mockNativeSpeech(page) {
+  return page.addInitScript(() => {
+    window.speechEvents = []
+    window.JnahatNative = { postMessage: (message) => window.speechEvents.push(JSON.parse(message)) }
+  })
+}
+
+test('home reads the choices only on request and stops when the reader leaves', async ({ page }) => {
+  await mockNativeSpeech(page)
+  await page.goto('/')
+  const read = page.getByRole('button', { name: 'Écouter la page' })
+  await expect(read).toBeVisible()
+  expect(await page.evaluate(() => window.speechEvents.filter(e => e.type === 'speak'))).toEqual([])
+  await read.click()
+  const spoken = await page.evaluate(() => window.speechEvents.filter(e => e.type === 'speak').map(e => e.text).join(' '))
+  for (const title of await page.locator('.welcome-copy strong').allTextContents()) expect(spoken).toContain(title)
+  await page.locator('.welcome-urgences').click()
+  await expect(page.locator('.urgent-links a[href="tel:19"]')).toBeVisible()
+  expect(await page.evaluate(() => window.speechEvents.at(-1).type)).toBe('stop')
+})
+
+test('journey narration reads the current question, answers and labelled calls; changing steps stops it', async ({ page }) => {
+  await mockNativeSpeech(page)
+  await setLang(page, 'ar')
+  await page.goto('/#/commencer')
+  const read = page.locator('main .read-aloud-button')
+  const listen = async () => {
+    const from = await page.evaluate(() => window.speechEvents.length)
+    await expect(read).toHaveAttribute('aria-pressed', 'false')
+    await read.click()
+    const spoken = await page.evaluate(i => window.speechEvents.slice(i).filter(e => e.type === 'speak').map(e => e.text).join(' '), from)
+    const question = await page.locator('.journey-question legend').innerText()
+    let position = spoken.indexOf(question)
+    expect(position).toBeGreaterThanOrEqual(0)
+    for (const text of await page.locator('.journey-option strong, .journey-option span:not(.arrow)').allTextContents()) {
+      position = spoken.indexOf(text, position + 1)
+      expect(position, text).toBeGreaterThanOrEqual(0)
+    }
+    return spoken
+  }
+  const root = await listen()
+  expect(root).toContain('19 الشرطة داخل المدن')
+  expect(root).toContain('177 الدرك الملكي برا المدن')
+  expect(root).not.toContain('→')
+  await page.getByRole('button', { name: /كنقلب على مساعدة/ }).click()
+  expect(await page.evaluate(() => window.speechEvents.at(-1).type)).toBe('stop')
+  const help = await listen()
+  expect(help).toContain('مازال ما كملتش 18 عام')
+  expect(help).not.toContain('بغيت نعرف حقوقي')
+})
+
+test('explorer reads only the selected section and never sends it to an online voice', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.spoken = []
+    window.stops = 0
+    window.voices = [{ lang: 'fr-MA', localService: false }, { lang: 'fr-FR', localService: true }]
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      getVoices: () => window.voices,
+      speak: u => window.spoken.push(u),
+      cancel: () => { window.stops++ },
+    } })
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: class { constructor(text) { this.text = text } } })
+  })
+  await page.goto('/#/explorer')
+  const signs = page.locator('.feature-signs .read-aloud-button')
+  const plan = page.locator('.feature-plan .read-aloud-button')
+  expect(await page.evaluate(() => window.spoken.length)).toBe(0)
+  await expect(signs).toHaveAccessibleName(/Écouter cette section.*Quand faut-il/)
+  await signs.click()
+  const first = await page.evaluate(() => window.spoken.map(u => u.text))
+  for (const line of await page.locator('.feature-signs li').allTextContents()) expect(first).toContain(line)
+  expect(first.join(' ')).not.toContain(await page.locator('#f-plan').innerText())
+  expect(first.join(' ')).not.toContain('Écouter cette section')
+
+  await plan.click()
+  await expect(signs).toHaveAttribute('aria-pressed', 'false')
+  await expect(plan).toHaveAttribute('aria-pressed', 'true')
+  expect(await page.evaluate(() => window.stops)).toBe(1)
+  const second = await page.evaluate(i => window.spoken.slice(i).map(u => u.text).join(' '), first.length)
+  expect(second).toContain(await page.locator('#f-plan').innerText())
+  expect(second).not.toContain(await page.locator('#f-signs').innerText())
+  expect(await page.evaluate(() => window.spoken.every(u => u.voice.localService))).toBe(true)
+  await page.evaluate(i => window.spoken[i - 1].onend(), first.length)
+  await expect(plan).toHaveAttribute('aria-pressed', 'true')
+  await page.evaluate(() => window.spoken.at(-1).onend())
+  await expect(plan).toHaveAttribute('aria-pressed', 'false')
+
+  const passage = page.locator('details.passage')
+  await passage.locator('summary').click()
+  await passage.getByRole('button', { name: /Écouter cette section/ }).click()
+  await passage.locator('summary').click()
+  await expect.poll(() => page.evaluate(() => window.stops)).toBe(2)
+  const before = await page.evaluate(() => { window.voices = window.voices.filter(v => !v.localService); return window.spoken.length })
+  await signs.click()
+  await expect(page.locator('.feature-signs [role="status"]')).toContainText('Aucune voix hors ligne')
+  expect(await page.evaluate(() => window.spoken.length)).toBe(before)
+})
+
+test('seven illustrated bilingual cards open distinct guides and link back without a questionnaire', async ({ page }) => {
+  const problems = guard(page)
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Tout le site', exact: true }).click()
+  await expect(page).toHaveURL(/#\/explorer$/)
+  const cards = page.locator('.atlas-grid .atlas-card')
+  await expect(cards).toHaveCount(7)
+  await page.locator('.atlas-invitation a').click()
+  await expect(page).toHaveURL(/#\/formes$/)
+  const pictures = new Set()
+  const readingRequests = []
+  page.on('request', (req) => {
+    const url = new URL(req.url())
+    if (url.protocol.startsWith('http') && (url.pathname.includes('/formes/') || url.pathname.startsWith('/api/'))) readingRequests.push(url.pathname)
+  })
+  for (const [slug, fr, ar, support] of [
+    ['psychologique', 'Violence psychologique', 'العنف النفسي', 'aide'],
+    ['physique', 'Violence physique', 'العنف الجسدي', 'sante'],
+    ['economique', 'Violence économique', 'العنف الاقتصادي', 'demarches'],
+    ['numerique', 'Violence numérique', 'العنف الرقمي', 'numerique'],
+    ['sexuelle', 'Violence sexuelle', 'العنف الجنسي', 'apres'],
+    ['sociale', 'Violence sociale', 'العنف الاجتماعي', 'contacts'],
+    ['institutionnelle', 'Violence institutionnelle', 'العنف المؤسسي', 'droits'],
+  ]) {
+    const card = cards.filter({ has: page.getByRole('heading', { name: fr, exact: true }) })
+    const action = card.getByRole('link', { name: `Explorer la fiche ${fr}`, exact: true })
+    await expect(action).toHaveAttribute('href', `#/formes/${slug}`)
+    await expect(card.locator('[lang=ar]')).toHaveText(ar)
+    const scene = card.getByRole('img')
+    await expect(scene).toHaveAccessibleName(/\S/)
+    const description = await scene.getAttribute('alt')
+    await action.click()
+    await expect(page.getByRole('heading', { name: fr, exact: true, level: 1 })).toBeFocused()
+    const art = page.locator('.atlas-cover img')
+    await expect(art).toHaveAccessibleName(description)
+    await expect.poll(() => art.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true)
+    pictures.add(await art.getAttribute('src'))
+    await expect(page.locator(`.atlas-support a[href="#/${support}"]`)).toBeVisible()
+    await expect(page.locator('.atlas-references a').first()).toHaveAttribute('href', /^https:\/\//)
+    await page.locator('.home-return').click()
+    await expect(page).toHaveURL(/#\/formes$/)
+  }
+  expect(pictures.size).toBe(7)
+  expect(readingRequests).toEqual([])
+  await page.locator('.atlas-footnote a[href="#/comprendre"]').click()
+  await expect(page.locator('.quiz fieldset')).toHaveCount(10)
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('jl.')))).toEqual([])
+  expect(problems).toEqual([])
+})
+
+test('guide deep links retain both official names when switching languages and reject unknown types', async ({ page }) => {
+  await page.goto('/#/formes/institutionnelle')
+  for (const [reading, name] of [['en', 'Institutional violence'], ['ar', 'العنف المؤسسي'], ['fusha', 'العنف المؤسسي']]) {
+    await page.locator('.language-picker').selectOption(reading)
+    await expect(page.locator('.atlas-cover h1')).toHaveText(name)
+    await expect(page.locator('.atlas-cover [lang=fr]')).toHaveText('Violence institutionnelle')
+    await expect(page.locator('.atlas-cover [lang=ar]')).toHaveText('العنف المؤسسي')
+    await expect(page.locator('html')).toHaveAttribute('dir', reading === 'en' ? 'ltr' : 'rtl')
+    await expect(page).toHaveURL(/#\/formes\/institutionnelle$/)
+  }
+  await page.reload()
+  await expect(page.locator('.atlas-cover h1')).toHaveText('العنف المؤسسي')
+  expect(await page.evaluate(() => window.jnahatBack())).toBe(true)
+  await expect(page).toHaveURL(/#\/formes$/)
+  for (const invalid of ['inconnue', '__proto__', 'sociale/autre']) {
+    await page.goto(`/#/formes/${invalid}`)
+    await expect(page.locator('main h1')).toBeVisible()
+    await expect(page.locator('.atlas-reader, .atlas-gallery')).toHaveCount(0)
+  }
 })
 
 test('old simple-mode bookmarks open the corresponding full-site tools', async ({ page }) => {
@@ -121,16 +322,18 @@ test('urgent actions are visible before any questions, including in narrow night
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
   await page.goto('/')
   await page.locator('.language-picker').selectOption('fusha')
-  await expect(page.locator('.threshold h1')).toContainText('مساحة لكِ')
-  const urgent = page.locator('.nav-urgent')
+  await expect(page.locator('.welcome h1')).toHaveText('ما الذي قد يساعدك الآن؟')
+  const urgent = page.locator('main a[href="#/urgences"]')
   await expect(urgent).toBeInViewport()
   await urgent.click()
-  for (const route of ['urgences', 'danger']) {
-    if (route === 'danger') await page.goto('/#/danger')
-    for (const number of ['19', '177']) {
+  for (const route of ['urgences', 'danger', 'commencer']) {
+    if (route !== 'urgences') await page.goto(`/#/${route}`)
+    for (const [number, label] of [['19', /19.*الشرطة.*داخل المدن/], ['177', /177.*الدرك الملكي.*خارج المدن/]]) {
       const link = page.locator(`.urgent-links a[href="tel:${number}"]`)
+      await expect(link).toHaveAccessibleName(label)
       await expect(link).toBeInViewport({ ratio: 1 })
-      expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44)
+      const { width, height } = await link.boundingBox()
+      expect(Math.min(width, height)).toBeGreaterThanOrEqual(44)
     }
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'night')
     await expect(page.locator('.home-return')).toHaveAttribute('href', '#/')
@@ -143,7 +346,7 @@ test('quick exit opens the local neutral page and Back does not return to the pa
   await setLang(page, 'fr')
   await page.goto('about:blank')
   await page.goto('/#/')
-  await page.locator('main a[href="#/danger"]').first().click()
+  await page.locator('main a[href="#/urgences"]').click()
   // On phones the tab row is replaced by the menu button, as a real user would use it.
   if (isMobile) await page.locator('.tabs-more').click()
   await page.locator('a[href="#/aide"]:visible').first().click()
@@ -158,7 +361,7 @@ test('quick exit opens the local neutral page and Back does not return to the pa
   await expect(page).toHaveTitle('Recettes faciles')
 
   await page.goBack()
-  expect(page.url()).not.toMatch(/#\/(danger|aide)/)
+  expect(page.url()).not.toMatch(/#\/(urgences|aide)/)
 })
 
 test('plan, checklist and contacts stay in memory until the user opts in, then can be wiped', async ({ page }) => {
@@ -281,6 +484,9 @@ test('offline mode keeps guidance and the private assistant available without ne
   expect(urls.paths).toContain('/neutre.html')
 
   await context.setOffline(true)
+  await page.goto('/#/formes/sexuelle')
+  await expect(page.locator('.atlas-cover h1')).toHaveText('Violence sexuelle')
+  await expect.poll(() => page.locator('.atlas-cover img').evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true)
   await page.goto('/#/urgences')
   await expect(page.locator('a[href="tel:8350"]').first()).toBeVisible()
   await expect(page.locator('.status-bar')).toContainText('Hors connexion')
@@ -296,7 +502,7 @@ for (const lang of ['fr', 'ar']) {
     // Measured without the fade-in animation, which otherwise skews colour contrast mid-transition.
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await setLang(page, lang)
-    for (const route of ['', 'commencer', 'urgences', 'parler', 'danger', 'contacts', 'demarches', 'sante', 'apres', 'mineures', 'proche', 'droits', 'plan', 'numerique', 'aide', 'traces', 'sources', 'impact']) {
+    for (const route of ['', 'formes', 'formes/sexuelle', 'commencer', 'urgences', 'parler', 'danger', 'contacts', 'demarches', 'sante', 'apres', 'mineures', 'proche', 'droits', 'plan', 'numerique', 'aide', 'traces', 'sources', 'impact']) {
       await page.goto(`/#/${route}`)
       await expect(page.locator('main h1')).toBeVisible()
       await page.evaluate(AXE)

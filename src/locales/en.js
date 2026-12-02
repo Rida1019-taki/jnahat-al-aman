@@ -10,6 +10,11 @@ export const places = {
   },
 }
 
+const afterCare = {
+  summary: 'Seek medical care as soon as you can. You can still get care even if more than 72 hours have passed.',
+  link: 'Care after a sexual assault: getting help now, even after 72 hours',
+}
+
 export default {
   meta: {
     title: 'Jnahat l-Aman',
@@ -45,8 +50,10 @@ export default {
   },
   readAloud: {
     start: 'Listen to this page',
+    section: 'Listen to this section',
     stop: 'Stop reading',
-    noVoice: 'There is no voice for this language on this phone, so the reading may not sound right.',
+    noVoice: 'No offline voice is available for this language. You can install one in your device settings, then try again.',
+    failed: 'This text could not be read aloud. You can try again.',
   },
   header: {
     exit: 'Exit',
@@ -183,6 +190,13 @@ export default {
       hours: 'Every day from 8:30 a.m. to 6 p.m., free, according to the press (December 2025). Not confirmed on the ONDE website.',
     },
   },
+  welcome: {
+    title: 'What would help right now?', intro: 'No account needed. You don’t have to tell your story.',
+    urgences: { title: 'I’m in danger', hint: 'See emergency numbers' },
+    aide: { title: 'I want help nearby', hint: 'Find a centre in my city' },
+    commencer: { title: 'I don’t know where to start', hint: 'Understand what’s happening and know my rights' },
+    exit: 'Quick exit', exitNote: 'Leaving does not clear your browser history.',
+  },
   home: {
     eyebrow: 'Morocco · information, listening, guidance',
     titleA: 'A space of your own.',
@@ -281,7 +295,7 @@ export default {
       { to: 'journal', title: 'Keep a record', body: 'An encrypted journal, on your phone only, to write down what happened and prepare a complaint.' },
       { to: 'numerique', title: 'Protect my phone', body: 'Spot a spy app, stop sharing your location, respond to blackmail with photos.' },
       { to: 'aide', title: 'Find someone', body: 'Associations, listening centres and public services, city by city.' },
-      { to: 'apres', title: 'After a sexual assault', body: 'The care that matters within 72 hours, the evidence to keep, and the medical certificate.' },
+      { to: 'apres', title: 'After a sexual assault', body: afterCare.summary },
       { to: 'proche', title: 'Help someone close', body: 'Words that help, mistakes to avoid, and how to be useful without putting her in danger.' },
       { to: 'respirer', title: 'Take a breath', body: 'A guided breathing exercise and a grounding exercise, for moments of anxiety.' },
     ],
@@ -704,7 +718,7 @@ export default {
       'Law 103-13 provides for units to support women victims of violence, in particular in the courts. In 2022, the Ministry of Health counted 103 units for women and children victims of violence in public hospitals. The police and the gendarmerie also take complaints.',
     sourceNote:
       'Contact details taken in November 2026 from the 2025 Euromed Feminist Initiative directory, the NOMORE Global Directory and the organisations’ websites. We only add what appears in a source, and we flag contradictions. None of these organisations has a partnership with Jnahat. Numbers change: call before you go.',
-    toAfter: 'After a sexual assault: what to do within 72 hours',
+    toAfter: afterCare.link,
   },
   stories: {
     eyebrow: 'Stories',
@@ -1530,7 +1544,7 @@ export default {
     nearby: [
       { to: 'aide', label: 'Listening centres and associations, on a map', hint: 'By region, city or type of help, with how well each contact has been checked.' },
       { to: 'sante', label: 'Hospitals and units for women victims of violence', hint: 'When to go to the emergency department, and what can be done for you there.' },
-      { to: 'apres', label: 'After a sexual assault', hint: 'The care that matters, even after 72 hours.' },
+      { to: 'apres', label: 'After a sexual assault', hint: afterCare.summary },
     ],
     noGps: 'Jnahat never sends your location to anyone, not to emergency services and not to us. If you call, you are the one who says where you are.',
     howTitle: 'Good to know',
@@ -1597,7 +1611,7 @@ export default {
       demarches: 'Plan your next steps, at your own pace.',
       proche: 'Words that help, mistakes to avoid.',
       mineures: '2511, and how to talk to an adult you trust.',
-      apres: 'What matters in the 72 hours after a sexual assault.',
+      apres: afterCare.summary,
     },
     privacy: 'Your choices stay on this page: they are not saved or sent.',
   },
@@ -1731,7 +1745,7 @@ export default {
     sti: 'A doctor can offer you tests, treatments or vaccines. Don’t take any medicine without medical advice.',
     laterTitle: 'More than 72 hours? Still see a doctor',
     later: 'It is never too late. A doctor can still treat your injuries, offer testing for sexually transmitted infections (some tests are repeated a few weeks later), vaccines, a pregnancy test, a medical certificate and psychological support.',
-    toAfter: 'Everything that matters within 72 hours, and the evidence to keep',
+    toAfter: afterCare.link,
     examTitle: 'The medical examination',
     exam: [
       'The doctor must explain each step to you, and you can refuse part of the examination.',

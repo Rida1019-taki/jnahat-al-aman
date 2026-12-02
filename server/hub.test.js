@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { after, beforeEach, test } from 'node:test'
@@ -79,13 +80,95 @@ async function expert(username = 'expert.fictive', verify = true) {
 
 test('anonymous submission: identifying details are masked and nothing is published before review', async () => {
   const code = await submit()
-  assert.match(code, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/)
+  assert.match(code, /^[A-HJ-NP-Z2-9]{4}(-[A-HJ-NP-Z2-9]{4}){2}$/)
   assert.deepEqual((await call(api, 'GET', '/api/stories')).body.stories, [])
   const [pending] = (await call(api, 'GET', '/api/admin/stories', null, ADMIN)).body.stories
   assert.ok(!pending.text.includes('0612345678') && !pending.text.includes('fictif@example.ma'))
   assert.equal(pending.codeHash, undefined, 'the withdrawal code hash never leaves the server')
   const raw = readFileSync(path.join(dir, 'stories.json'), 'utf8')
-  assert.ok(!raw.includes(code.replace(/-/g, '')), 'the code itself is never stored')
+  assert.ok(!raw.includes(code) && !raw.includes(code.replace(/-/g, '')), 'the code itself is never stored')
+})
+
+test('a complete legacy story code still works when submissions are closed, but its shorter prefix does not', async () => {
+  await submit()
+  const file = path.join(dir, 'stories.json')
+  const [record] = JSON.parse(readFileSync(file, 'utf8'))
+  record.codeHash = createHash('sha256').update('ABCD2345EFGH6789').digest('hex')
+  writeFileSync(file, JSON.stringify([record]))
+  const restored = createApi({ dataFile: file, storiesOpen: false })
+  const status = (code) => call(restored, 'POST', '/api/stories/status', { code })
+  assert.equal((await status('ABCD-2345-EFGH')).status, 404)
+  const code = 'abcd ٢٣٤٥ efgh ۶۷۸۹'
+  assert.equal((await status(code)).body.status, 'pending')
+  const setup = await call(restored, 'POST', '/api/stories/recovery-phrase', { code, lang: 'ar' })
+  assert.equal(setup.status, 200)
+  assert.equal((await call(restored, 'POST', '/api/stories/update', { ...STORY, code })).status, 200)
+  assert.equal((await call(restored, 'POST', '/api/stories/withdraw', { code })).body.status, 'withdrawn')
+  assert.equal((await status(code)).status, 404)
+  assert.equal((await call(restored, 'POST', '/api/stories/recover', { phrase: setup.body.phrase })).status, 404)
+})
+
+test('only enrolled recovery words can replace the code, once, after the author confirms', async () => {
+  const old = await submit()
+  const route = (action, body) => call(api, 'POST', `/api/stories/${action}`, body)
+  assert.equal((await route('status', { code: old })).body.recoveryEnabled, false)
+  assert.equal((await route('recovery-phrase', { code: 'not-an-owner', lang: 'ar' })).status, 404)
+  assert.equal((await route('recover', { phrase: 'a favourite flower' })).status, 404)
+  const { phrase } = (await route('recovery-phrase', { code: old, lang: 'fr' })).body
+  const typed = phrase.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase().replaceAll(' ', '  ')
+  const { code: abandoned } = (await route('recover', { phrase: typed })).body
+  const { code } = (await route('recover', { phrase: typed })).body
+  assert.notEqual(code, old)
+  assert.notEqual(code, abandoned)
+  assert.equal((await route('recover/activate', { phrase, code: abandoned })).status, 404)
+  assert.equal((await route('status', { code })).status, 404, 'a proposed code cannot open the draft')
+  assert.equal((await route('status', { code: old })).status, 200, 'a lost preparation response does not lock the author out')
+  const file = path.join(dir, 'stories.json')
+  const raw = readFileSync(file, 'utf8')
+  const [record] = JSON.parse(raw)
+  const moderator = JSON.stringify((await call(api, 'GET', '/api/admin/stories', null, ADMIN)).body)
+  for (const secret of [phrase, code, code.replaceAll('-', '')]) assert.ok(!raw.includes(secret))
+  for (const hash of [record.codeHash, record.pendingCodeHash, record.recoveryHash]) {
+    assert.match(hash, /^[a-f0-9]{64}$/)
+    assert.ok(!moderator.includes(hash))
+  }
+  api = createApi({ dataFile: file, storiesOpen: false })
+  const responses = await Promise.all([route('recover/activate', { phrase: typed, code }), route('recover/activate', { phrase: typed, code })])
+  assert.deepEqual(responses.map(r => r.status).sort(), [200, 404])
+  assert.equal((await route('recover', { phrase })).status, 404)
+  assert.equal((await route('withdraw', { code: old })).status, 404)
+  const recovered = await route('status', { code })
+  assert.equal(recovered.body.draft.title, STORY.title)
+  assert.equal(recovered.body.recoveryEnabled, false)
+})
+
+test('replacing or disabling recovery revokes outstanding candidates without affecting other stories', async () => {
+  const a = await submit()
+  const b = await submit()
+  const route = (action, body) => call(api, 'POST', `/api/stories/${action}`, body)
+  const enroll = async (code, replace = false) => (await route('recovery-phrase', { code, lang: 'ar', replace })).body.phrase
+  const first = await enroll(a)
+  assert.equal((await route('recovery-phrase', { code: a, lang: 'ar' })).status, 409)
+  const { code: stale } = (await route('recover', { phrase: first })).body
+  const second = await enroll(a, true)
+  assert.equal((await route('recover', { phrase: first })).status, 404)
+  assert.equal((await route('recover/activate', { phrase: second, code: stale })).status, 404)
+  const other = await enroll(b)
+  const { code } = (await route('recover', { phrase: other })).body
+  assert.equal((await route('recover/activate', { phrase: second, code })).status, 404)
+  await route('recover', { phrase: second })
+  assert.equal((await call(api, 'DELETE', '/api/stories/recovery-phrase', { code: a })).status, 200)
+  assert.equal((await route('recover', { phrase: second })).status, 404)
+  assert.equal((await route('recover/activate', { phrase: other, code })).status, 200)
+  assert.equal((await route('status', { code: a })).status, 200)
+})
+
+test('unsuccessful recovery attempts count towards the same limit as tracking', async () => {
+  const code = await submit()
+  const { phrase } = (await call(api, 'POST', '/api/stories/recovery-phrase', { code, lang: 'en' })).body
+  for (let i = 1; i < 30; i++) assert.equal((await call(api, 'POST', '/api/stories/recover', { phrase: '' })).status, 404)
+  assert.equal((await call(api, 'POST', '/api/stories/recover', { phrase })).status, 429)
+  assert.equal((await call(api, 'POST', '/api/stories/status', { code })).status, 429)
 })
 
 test('consent, type and category are mandatory', async () => {

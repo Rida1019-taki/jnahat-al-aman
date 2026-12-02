@@ -4,6 +4,7 @@ import { useI18n } from '../i18n.jsx'
 import { href } from '../lib/router.js'
 
 const FORM_ORDER = ['phys', 'psy', 'sex', 'eco']
+const FORM_GUIDES = { phys: 'physique', psy: 'psychologique', sex: 'sexuelle', eco: 'economique' }
 const CHOICES = ['yes', 'sometimes', 'no']
 
 export default function Understand() {
@@ -18,7 +19,9 @@ export default function Understand() {
 
   return (
     <div className="page">
-      <PageHead route="comprendre" eyebrow={u.eyebrow} title={u.title} lede={u.lede} illustration="door" />
+      <PageHead route="comprendre" eyebrow={u.eyebrow} title={u.title} lede={u.lede} illustration="door">
+        <a className="link-button atlas-entry" href={href('formes')}>{t.guide.all}</a>
+      </PageHead>
 
       <div className="progress" role="progressbar" aria-label={u.eyebrow} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
         <span className="progress-bar" style={{ inlineSize: `${(done / total) * 100}%` }} />
@@ -63,7 +66,7 @@ export default function Understand() {
               <dl className="forms">
                 {forms.map((f) => (
                   <div key={f}>
-                    <dt>{u.forms[f].name}</dt>
+                    <dt><a href={href(`formes/${FORM_GUIDES[f]}`)}>{u.forms[f].name}</a></dt>
                     <dd>{u.forms[f].body}</dd>
                   </div>
                 ))}

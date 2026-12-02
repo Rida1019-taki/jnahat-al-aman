@@ -2,21 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CLAIMS, claimStatus, sourceById, sources } from '../data/credits.js'
 import { PATHS, JOURNEY } from '../data/journey.js'
+import { violenceTypes } from '../data/violenceTypes.js'
 import { hotlines, organizations, cities, regions, SERVICES, filterOrganizations, directionsUrl } from '../data/resources.js'
-import arBase from '../locales/ar.js'
-import enBase from '../locales/en.js'
-import formal from '../locales/fusha.js'
-import frBase from '../locales/fr.js'
-import hubAr from '../locales/hub.ar.js'
-import hubEn from '../locales/hub.en.js'
-import hubFr from '../locales/hub.fr.js'
-import { withHub } from '../locales/merge.js'
+import { dictionaries } from '../locales/public.js'
 import { groups, navKey, primary } from './sections.js'
 
-// Same merge as the app (src/i18n.jsx): main texts + Stories & Solutions texts.
-const fr = withHub(frBase, hubFr)
-const ar = withHub(arBase, hubAr)
-const en = withHub(enBase, hubEn)
+const { fr, en, ar, fusha: formal } = dictionaries
 
 /** Lists every structural difference between two locale objects. */
 function diff(a, b, path = '') {
@@ -44,6 +35,19 @@ test('every page in the navigation has a label in each language', () => {
   for (const t of [fr, ar, en]) {
     for (const route of routes) assert.ok(t.nav[navKey[route]], `nav label for "${route}"`)
     for (const g of groups) assert.ok(t.nav.groups[g.id], `group label ${g.id}`)
+  }
+})
+
+test('every educational guide has localised content, reachable support and known references', () => {
+  const menuRoutes = new Set(groups.flatMap((group) => group.routes))
+  for (const t of [fr, ar, formal, en]) {
+    assert.deepEqual(Object.keys(t.guide.topics).sort(), Object.keys(violenceTypes).sort())
+    for (const [id, { routes, sources: refs }] of Object.entries(violenceTypes)) {
+      const { signs, options, ...prose } = t.guide.topics[id]
+      assert.ok(signs.length && options.length && [...signs, ...options, ...Object.values(prose)].every((text) => text.trim()), id)
+      assert.ok(routes.length && routes.every((route) => menuRoutes.has(route) && t.nav[navKey[route]]), id)
+      assert.ok(refs.length && refs.every(sourceById), id)
+    }
   }
 })
 
